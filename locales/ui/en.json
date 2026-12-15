@@ -97,6 +97,7 @@
       "freeDescriptionBrowse": "Keep playing free decks and use ads only when you choose premium.",
       "freeCtaAd": "Watch",
       "freeCtaLoading": "Loading",
+      "adLoadFailed": "Couldn't load the ad. Please try again.",
       "freeCtaCooldown": "%{time}",
       "freeCtaBrowse": "Continue",
       "purchaseLoading": "Opening",

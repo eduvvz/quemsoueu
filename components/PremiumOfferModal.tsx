@@ -18,6 +18,7 @@ type PremiumOfferModalProps = {
   adCooldownRemainingMs: number;
   canWatchAd: boolean;
   isRewardedAdLoading?: boolean;
+  rewardedAdError?: string | null;
   isPurchaseLoading?: boolean;
   lifetimePrice?: string;
   pass24hPrice?: string;
@@ -49,6 +50,7 @@ export function PremiumOfferModal({
   adCooldownRemainingMs,
   canWatchAd,
   isRewardedAdLoading = false,
+  rewardedAdError,
   isPurchaseLoading = false,
   lifetimePrice,
   pass24hPrice,
@@ -193,6 +195,11 @@ export function PremiumOfferModal({
             </View>
             <Text style={styles.optionAction}>{freeActionLabel}</Text>
           </Pressable>
+          {rewardedAdError ? (
+            <Text accessibilityRole="alert" style={[styles.errorText, styles.inlineErrorText]}>
+              {rewardedAdError}
+            </Text>
+          ) : null}
 
           <Pressable
             disabled={isPurchaseLoading}
@@ -505,6 +512,9 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 8,
     textAlign: 'center',
+  },
+  inlineErrorText: {
+    marginTop: 0,
   },
   utilityActions: {
     flexDirection: 'row',

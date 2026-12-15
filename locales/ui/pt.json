@@ -97,6 +97,7 @@
       "freeDescriptionBrowse": "Continue nos decks grátis e use anúncios só quando escolher premium.",
       "freeCtaAd": "Assistir",
       "freeCtaLoading": "Carregando",
+      "adLoadFailed": "Não foi possível carregar o anúncio. Tente de novo.",
       "freeCtaCooldown": "%{time}",
       "freeCtaBrowse": "Continuar",
       "purchaseLoading": "Abrindo",

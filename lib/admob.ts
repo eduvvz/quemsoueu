@@ -18,7 +18,8 @@ const IOS_INTERSTITIAL_AD_UNIT_ID = extra.admobIosInterstitialAdUnitId as string
 const ANDROID_INTERSTITIAL_AD_UNIT_ID = extra.admobAndroidInterstitialAdUnitId as string | undefined;
 const IOS_TEST_INTERSTITIAL_AD_UNIT_ID = extra.admobIosTestInterstitialAdUnitId as string | undefined;
 const ANDROID_TEST_INTERSTITIAL_AD_UNIT_ID = extra.admobAndroidTestInterstitialAdUnitId as string | undefined;
-const REWARDED_LOAD_TIMEOUT_MS = 30_000;
+const REWARDED_LOAD_TIMEOUT_MS = 15_000;
+const REWARDED_SHOW_SAFETY_TIMEOUT_MS = 120_000;
 const REWARDED_CLOSE_GRACE_MS = 700;
 const INTERSTITIAL_LOAD_TIMEOUT_MS = 8_000;
 let mobileAdsInitializationPromise: Promise<void> | null = null;
@@ -37,6 +38,7 @@ type AdLifecycleStage =
   | 'ad_request_completed'
   | 'ad_request_failed'
   | 'ad_request_timeout'
+  | 'ad_request_safety_timeout'
   | 'ad_request_skipped_missing_ad_unit';
 
 function getRuntimeEnvironment() {
@@ -87,6 +89,8 @@ function trackAdmobEvent(
     adFormat?: AdFormat;
     error?: unknown;
     requestNonPersonalizedAdsOnly?: boolean;
+    didEarnReward?: boolean;
+    didShowAd?: boolean;
   }
 ) {
   try {
@@ -105,6 +109,8 @@ function trackAdmobEvent(
       request_non_personalized_ads_only: options?.requestNonPersonalizedAdsOnly ?? null,
       error_code: error?.code ?? null,
       error_message: error?.message ?? null,
+      did_earn_reward: options?.didEarnReward ?? null,
+      did_show_ad: options?.didShowAd ?? null,
     });
   } catch (trackingError) {
     console.warn('[admob] failed to track diagnostic event', trackingError);
@@ -194,9 +200,16 @@ async function getAdRequestOptions() {
   return { requestNonPersonalizedAdsOnly: true } as const;
 }
 
-export async function showRewardedAdForPremiumSession() {
+export type RewardedAdResult =
+  | 'rewarded'
+  | 'not_rewarded'
+  | 'load_timeout'
+  | 'load_failed'
+  | 'unavailable';
+
+export async function showRewardedAdForPremiumSession(): Promise<RewardedAdResult> {
   if (Platform.OS === 'web') {
-    return false;
+    return 'unavailable';
   }
 
   try {
@@ -216,7 +229,7 @@ export async function showRewardedAdForPremiumSession() {
         requestNonPersonalizedAdsOnly,
       });
       console.warn('[admob] rewarded ad unit id not configured');
-      return false;
+      return 'unavailable';
     }
 
     trackAdmobEvent('ad_request_started', {
@@ -226,40 +239,88 @@ export async function showRewardedAdForPremiumSession() {
     });
     const rewardedAd = RewardedAd.createForAdRequest(rewardedAdUnitId, requestOptions);
 
-    return await new Promise<boolean>((resolve) => {
+    return await new Promise<RewardedAdResult>((resolve) => {
+      let didLoadAd = false;
       let didEarnReward = false;
       let didShowAd = false;
       let didCloseAd = false;
       let didSettle = false;
+      let loadTimeout: ReturnType<typeof setTimeout> | null = null;
+      let showSafetyTimeout: ReturnType<typeof setTimeout> | null = null;
       let closeGraceTimeout: ReturnType<typeof setTimeout> | null = null;
       const unsubscribers: (() => void)[] = [];
 
-      const finish = (result: boolean) => {
+      const clearTimers = () => {
+        [loadTimeout, showSafetyTimeout, closeGraceTimeout].forEach((timer) => {
+          if (timer) {
+            clearTimeout(timer);
+          }
+        });
+        loadTimeout = null;
+        showSafetyTimeout = null;
+        closeGraceTimeout = null;
+      };
+
+      const finish = (result: RewardedAdResult) => {
         if (didSettle) {
           return;
         }
 
         didSettle = true;
-        clearTimeout(timeout);
-        if (closeGraceTimeout) {
-          clearTimeout(closeGraceTimeout);
-          closeGraceTimeout = null;
-        }
+        clearTimers();
         unsubscribers.forEach((unsubscribe) => unsubscribe());
         resolve(result);
       };
 
-      const timeout = setTimeout(() => {
+      const finishWithReward = () => {
+        trackAdmobEvent('ad_request_completed', {
+          adFormat: 'rewarded',
+          adUnitId: rewardedAdUnitId,
+          requestNonPersonalizedAdsOnly,
+        });
+        finish('rewarded');
+      };
+
+      // Only guards the load phase. Once the ad is loaded the player may be watching it,
+      // so the flow ends through EARNED_REWARD/CLOSED/ERROR instead of this timer.
+      loadTimeout = setTimeout(() => {
+        loadTimeout = null;
         trackAdmobEvent('ad_request_timeout', {
           adFormat: 'rewarded',
           adUnitId: rewardedAdUnitId,
           requestNonPersonalizedAdsOnly,
         });
-        finish(false);
+        finish('load_timeout');
       }, REWARDED_LOAD_TIMEOUT_MS);
 
       unsubscribers.push(
         rewardedAd.addAdEventListener(RewardedAdEventType.LOADED, () => {
+          didLoadAd = true;
+          if (loadTimeout) {
+            clearTimeout(loadTimeout);
+            loadTimeout = null;
+          }
+
+          // Last-resort guard in case the SDK never reports CLOSED. It must not cut a
+          // normal ad short, and it honors a reward that was already earned.
+          showSafetyTimeout = setTimeout(() => {
+            showSafetyTimeout = null;
+            trackAdmobEvent('ad_request_safety_timeout', {
+              adFormat: 'rewarded',
+              adUnitId: rewardedAdUnitId,
+              requestNonPersonalizedAdsOnly,
+              didEarnReward,
+              didShowAd,
+            });
+
+            if (didEarnReward) {
+              finishWithReward();
+              return;
+            }
+
+            finish('not_rewarded');
+          }, REWARDED_SHOW_SAFETY_TIMEOUT_MS);
+
           trackAdmobEvent('ad_request_loaded', {
             adFormat: 'rewarded',
             adUnitId: rewardedAdUnitId,
@@ -273,7 +334,7 @@ export async function showRewardedAdForPremiumSession() {
               requestNonPersonalizedAdsOnly,
             });
             console.warn('[admob] failed to show rewarded ad', error);
-            finish(false);
+            finish('load_failed');
           });
         })
       );
@@ -287,12 +348,7 @@ export async function showRewardedAdForPremiumSession() {
           });
 
           if (didCloseAd) {
-            trackAdmobEvent('ad_request_completed', {
-              adFormat: 'rewarded',
-              adUnitId: rewardedAdUnitId,
-              requestNonPersonalizedAdsOnly,
-            });
-            finish(true);
+            finishWithReward();
           }
         })
       );
@@ -316,22 +372,19 @@ export async function showRewardedAdForPremiumSession() {
           });
 
           if (didEarnReward) {
-            trackAdmobEvent('ad_request_completed', {
-              adFormat: 'rewarded',
-              adUnitId: rewardedAdUnitId,
-              requestNonPersonalizedAdsOnly,
-            });
-            finish(true);
+            finishWithReward();
             return;
           }
 
           if (!didShowAd) {
-            finish(false);
+            finish('not_rewarded');
             return;
           }
 
+          // EARNED_REWARD can arrive slightly after CLOSED on some devices.
           closeGraceTimeout = setTimeout(() => {
-            finish(false);
+            closeGraceTimeout = null;
+            finish('not_rewarded');
           }, REWARDED_CLOSE_GRACE_MS);
         })
       );
@@ -344,7 +397,13 @@ export async function showRewardedAdForPremiumSession() {
             requestNonPersonalizedAdsOnly,
           });
           console.warn('[admob] rewarded ad error', error);
-          finish(false);
+
+          if (didEarnReward) {
+            finishWithReward();
+            return;
+          }
+
+          finish(didLoadAd ? 'not_rewarded' : 'load_failed');
         })
       );
 
@@ -356,7 +415,7 @@ export async function showRewardedAdForPremiumSession() {
       error,
     });
     console.warn('[admob] failed to load rewarded ad', error);
-    return false;
+    return 'load_failed';
   }
 }
 
