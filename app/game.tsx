@@ -1,9 +1,11 @@
 import { Accelerometer, DeviceMotion, DeviceMotionOrientation } from 'expo-sensors';
+import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   Animated,
+  AppState,
   Dimensions,
   Easing,
   Image,
@@ -256,6 +258,7 @@ export default function GameScreen() {
   const [isRoundActive, setIsRoundActive] = useState(false);
   const [isTutorialVisible, setIsTutorialVisible] = useState(false);
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
   const isLandscape = devicePosture === 'landscape';
   const isCompactPortrait = !isLandscape && screenWidth < 390;
   const totalTimeInSeconds = TIME_MODES[selectedTimeMode];
@@ -323,6 +326,8 @@ export default function GameScreen() {
   const currentItem = hasItems ? items[currentIndex] : undefined;
   const isFeedbackActive = feedbackTone !== null;
   const isOrientationBlocked = isRoundActive && !isLandscape && !isFinished;
+  // Phone locked, call, Control Center, app switcher: the round must not keep running.
+  const isAppPaused = isRoundActive && !isAppActive && !isFinished;
   const isResumeCountingDown = resumeCountdown !== null;
   const feedbackColor = feedbackTone === 'correct' ? '#22C55E' : '#EF4444';
   const progressText = hasItems ? `${currentIndex + 1}/${items.length}` : '--';
@@ -365,6 +370,20 @@ export default function GameScreen() {
   const handlePassRef = useRef<() => void>(() => {});
   const handleCorrectRef = useRef<() => void>(() => {});
 
+  // Nobody touches the screen while the phone is on the forehead, so the OS auto-lock
+  // (30s by default on iOS) would end every round. Released when leaving this screen.
+  useKeepAwake('game-screen');
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      setIsAppActive(nextState === 'active');
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT);
     void ScreenOrientation.getOrientationAsync().then((orientation) => {
@@ -404,7 +423,7 @@ export default function GameScreen() {
       return;
     }
 
-    if (isOrientationBlocked) {
+    if (isOrientationBlocked || isAppPaused) {
       wasPausedDuringRoundRef.current = true;
       setResumeCountdown(null);
       return;
@@ -415,7 +434,7 @@ export default function GameScreen() {
       setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
       Vibration.vibrate(30);
     }
-  }, [isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
+  }, [isAppPaused, isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
 
   useEffect(() => {
     if (resumeCountdown === null) {
@@ -521,7 +540,7 @@ export default function GameScreen() {
   }, [currentIndex, itemOpacity, itemTranslateX, roundSeed]);
 
   useEffect(() => {
-    if (!isRoundActive || isFinished || !isLandscape || isResumeCountingDown) {
+    if (!isRoundActive || isFinished || !isLandscape || isResumeCountingDown || isAppPaused) {
       return;
     }
 
@@ -537,7 +556,7 @@ export default function GameScreen() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isFinished, isLandscape, isResumeCountingDown, isRoundActive]);
+  }, [isAppPaused, isFinished, isLandscape, isResumeCountingDown, isRoundActive]);
 
   useEffect(() => {
     if (!isRoundActive || isFinished || !isLandscape || !isFinalCountdown) {
@@ -761,6 +780,7 @@ export default function GameScreen() {
       !isRoundActive ||
       isFinished ||
       isOrientationBlocked ||
+      isAppPaused ||
       isResumeCountingDown ||
       isFeedbackActive
     ) {
@@ -785,6 +805,7 @@ export default function GameScreen() {
       !isRoundActive ||
       isFinished ||
       isOrientationBlocked ||
+      isAppPaused ||
       isResumeCountingDown ||
       isFeedbackActive
     ) {
@@ -1153,7 +1174,7 @@ export default function GameScreen() {
           </Text>
         </View>
 
-        {isOrientationBlocked ? (
+        {isOrientationBlocked || isAppPaused ? (
           <View style={styles.pausedBadge}>
             <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
           </View>
@@ -1267,7 +1288,7 @@ export default function GameScreen() {
               </View>
             </View>
           </View>
-        ) : isResumeCountingDown ? (
+        ) : isResumeCountingDown || isAppPaused ? (
           <View style={styles.hiddenPromptStage} />
         ) : isOrientationBlocked ? (
           <View style={styles.orientationWarning}>
@@ -1393,12 +1414,15 @@ export default function GameScreen() {
             </Text>
             <View style={[styles.actions, isLandscape && styles.actionsLandscape]}>
               <Pressable
-                disabled={isOrientationBlocked || isResumeCountingDown || isFeedbackActive}
+                disabled={
+                  isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive
+                }
                 onPress={handleCorrect}
                 style={({ pressed }) => [
                   styles.correctButton,
                   isLandscape && styles.actionButtonLandscape,
-                  (isOrientationBlocked || isResumeCountingDown) && styles.disabledButton,
+                  (isOrientationBlocked || isAppPaused || isResumeCountingDown) &&
+                    styles.disabledButton,
                   isFeedbackActive && styles.inverseButton,
                   pressed && styles.buttonPressed,
                 ]}>
@@ -1412,12 +1436,15 @@ export default function GameScreen() {
               </Pressable>
 
               <Pressable
-                disabled={isOrientationBlocked || isResumeCountingDown || isFeedbackActive}
+                disabled={
+                  isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive
+                }
                 onPress={handlePass}
                 style={({ pressed }) => [
                   styles.secondaryButton,
                   isLandscape && styles.actionButtonLandscape,
-                  (isOrientationBlocked || isResumeCountingDown) && styles.disabledButton,
+                  (isOrientationBlocked || isAppPaused || isResumeCountingDown) &&
+                    styles.disabledButton,
                   isFeedbackActive && styles.inverseButton,
                   pressed && styles.buttonPressed,
                 ]}>
