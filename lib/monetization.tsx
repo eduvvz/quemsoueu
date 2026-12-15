@@ -8,6 +8,10 @@ import {
 } from "react";
 import type { JsonType } from "@posthog/core";
 
+import {
+  loadMonetizationState,
+  saveMonetizationState,
+} from "@/lib/monetization-storage";
 import { getPostHogClient } from "@/lib/posthog";
 
 export const monetizationConfig = {
@@ -74,6 +78,7 @@ type MonetizationContextValue = {
   unlock24hPass: () => void;
   unlockLifetime: () => void;
   setLifetimeEntitlementActive: (active: boolean) => void;
+  syncPass24hPurchaseFromStore: (purchasedAt: number | null) => void;
 };
 
 const MonetizationContext = createContext<MonetizationContextValue | null>(
@@ -88,15 +93,29 @@ function isTimestampActive(timestamp: number | null) {
   return timestamp !== null && timestamp > now();
 }
 
+// setTimeout overflows above ~24.8 days; the pass lasts 24h so this only guards bad data.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 export function MonetizationProvider({ children }: PropsWithChildren) {
-  const [passExpiresAt, setPassExpiresAt] = useState<number | null>(null);
+  // The 24h pass is a consumable, so nothing but this saved state (and the
+  // RevenueCat transaction date, see syncPass24hPurchaseFromStore) remembers it
+  // after the app is closed. Frequency limits are saved too so they don't reset
+  // on every launch.
+  const [initialState] = useState(loadMonetizationState);
+  const [passExpiresAt, setPassExpiresAt] = useState<number | null>(
+    initialState.passExpiresAt,
+  );
   const [lifetimeUnlocked, setLifetimeUnlocked] = useState(false);
   const [adSessionUnlocks, setAdSessionUnlocks] = useState<
     Record<string, AdSessionUnlock>
-  >({});
-  const [lastRewardedAdAt, setLastRewardedAdAt] = useState<number | null>(null);
-  const [rewardedAdsWatched, setRewardedAdsWatched] = useState(0);
-  const [roundsPlayed, setRoundsPlayed] = useState(0);
+  >(initialState.adSessionUnlocks);
+  const [lastRewardedAdAt, setLastRewardedAdAt] = useState<number | null>(
+    initialState.lastRewardedAdAt,
+  );
+  const [rewardedAdsWatched, setRewardedAdsWatched] = useState(
+    initialState.rewardedAdsWatched,
+  );
+  const [roundsPlayed, setRoundsPlayed] = useState(initialState.roundsPlayed);
   const [cooldownTick, setCooldownTick] = useState(0);
 
   const hasActivePass = isTimestampActive(passExpiresAt);
@@ -120,6 +139,43 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
 
     return () => clearInterval(timer);
   }, [adCooldownRemainingMs]);
+
+  useEffect(() => {
+    saveMonetizationState({
+      passExpiresAt,
+      lastRewardedAdAt,
+      adSessionUnlocks,
+      rewardedAdsWatched,
+      roundsPlayed,
+    });
+  }, [
+    adSessionUnlocks,
+    lastRewardedAdAt,
+    passExpiresAt,
+    rewardedAdsWatched,
+    roundsPlayed,
+  ]);
+
+  // Re-render when the pass runs out so it expires on its own, even offline.
+  useEffect(() => {
+    if (!hasActivePass || passExpiresAt === null) {
+      return;
+    }
+
+    const timer = setTimeout(
+      () => setCooldownTick((current) => current + 1),
+      Math.min(passExpiresAt - now() + 50, MAX_TIMEOUT_MS),
+    );
+
+    return () => clearTimeout(timer);
+  }, [hasActivePass, passExpiresAt]);
+
+  useEffect(() => {
+    void getPostHogClient().register({
+      has_active_pass: hasActivePass,
+      is_premium: isPremiumUser,
+    });
+  }, [hasActivePass, isPremiumUser]);
 
   const value = useMemo<MonetizationContextValue>(
     () => ({
@@ -257,6 +313,21 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
       },
       setLifetimeEntitlementActive: (active) => {
         setLifetimeUnlocked(active);
+      },
+      syncPass24hPurchaseFromStore: (purchasedAt) => {
+        if (purchasedAt === null) {
+          return;
+        }
+
+        const storeExpiresAt = purchasedAt + monetizationConfig.pass.durationMs;
+
+        // Never shorten a pass that is already saved locally (e.g. RevenueCat
+        // unreachable or a purchase it hasn't synced yet); only extend it.
+        setPassExpiresAt((current) =>
+          current !== null && current >= storeExpiresAt
+            ? current
+            : storeExpiresAt,
+        );
       },
     }),
     [

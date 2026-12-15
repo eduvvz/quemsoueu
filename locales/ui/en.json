@@ -14,6 +14,7 @@
       "startHint": "Choose modes and start a round",
       "categories": "Browse categories",
       "removeAds": "Remove ads",
+      "passTimeLeft": "Premium · %{time} left",
       "premiumActive": "Premium active"
     },
     "categories": {

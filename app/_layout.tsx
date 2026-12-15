@@ -19,12 +19,16 @@ import { getPostHogClient } from '@/lib/posthog';
 import { RevenueCatProvider, useRevenueCat } from '@/lib/revenuecat';
 
 function RevenueCatEntitlementBridge() {
-  const { hasLifetimeAccess } = useRevenueCat();
-  const { setLifetimeEntitlementActive } = useMonetization();
+  const { hasLifetimeAccess, lastPass24hPurchaseAt } = useRevenueCat();
+  const { setLifetimeEntitlementActive, syncPass24hPurchaseFromStore } = useMonetization();
 
   useEffect(() => {
     setLifetimeEntitlementActive(hasLifetimeAccess);
   }, [hasLifetimeAccess, setLifetimeEntitlementActive]);
+
+  useEffect(() => {
+    syncPass24hPurchaseFromStore(lastPass24hPurchaseAt);
+  }, [lastPass24hPurchaseAt, syncPass24hPurchaseFromStore]);
 
   return null;
 }

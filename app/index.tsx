@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,16 +9,52 @@ import { useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
 
+const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+function formatPassTimeLeft(remainingMs: number) {
+  if (remainingMs >= HOUR_MS) {
+    return `${Math.ceil(remainingMs / HOUR_MS)}h`;
+  }
+
+  return `${Math.max(1, Math.ceil(remainingMs / MINUTE_MS))}min`;
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [isPremiumOpen, setIsPremiumOpen] = useState(false);
   const {
     adCooldownRemainingMs,
     canWatchRewardedAd,
+    hasActivePass,
     isPremiumUser,
+    lifetimeUnlocked,
+    passExpiresAt,
     trackMonetizationEvent,
     unlock24hPass,
   } = useMonetization();
+  const [, setPassClockTick] = useState(0);
+  const showsPassTimeLeft = hasActivePass && !lifetimeUnlocked && passExpiresAt !== null;
+
+  useEffect(() => {
+    if (!showsPassTimeLeft) {
+      return;
+    }
+
+    const timer = setInterval(() => setPassClockTick((current) => current + 1), MINUTE_MS);
+
+    return () => clearInterval(timer);
+  }, [showsPassTimeLeft]);
+
+  let premiumPillLabel = t('app.home.removeAds');
+
+  if (showsPassTimeLeft) {
+    premiumPillLabel = t('app.home.passTimeLeft', {
+      time: formatPassTimeLeft(passExpiresAt - Date.now()),
+    });
+  } else if (isPremiumUser) {
+    premiumPillLabel = t('app.home.premiumActive');
+  }
   const {
     errorMessage: revenueCatError,
     isLoading: isPurchaseLoading,
@@ -89,7 +125,7 @@ export default function HomeScreen() {
             onPress={openPaywall}
             style={({ pressed }) => [styles.removeAdsPill, pressed && styles.pressed]}>
             <Text style={styles.removeAdsText}>
-              {isPremiumUser ? t('app.home.premiumActive') : t('app.home.removeAds')}
+              {premiumPillLabel}
             </Text>
           </Pressable>
         </View>

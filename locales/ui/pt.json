@@ -14,6 +14,7 @@
       "startHint": "Escolha modos e comece a rodada",
       "categories": "Ver categorias",
       "removeAds": "Remover anúncios",
+      "passTimeLeft": "Premium · %{time} restantes",
       "premiumActive": "Premium ativo"
     },
     "categories": {
