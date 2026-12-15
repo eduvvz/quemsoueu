@@ -42,6 +42,7 @@ type RevenueCatContextValue = {
   hasLifetimeAccess: boolean;
   isConfigured: boolean;
   isLoading: boolean;
+  lastPass24hPurchaseAt: number | null;
   lifetimePriceString: string | null;
   offerings: PurchasesOfferings | null;
   pass24hPriceString: string | null;
@@ -75,6 +76,36 @@ function hasLifetimeProductAccess(customerInfo: CustomerInfo | null) {
     customerInfo?.allPurchasedProductIdentifiers.includes(
       revenueCatConfig.products.lifetime.productId
     ) ?? false
+  );
+}
+
+/**
+ * Latest purchase of the 24h pass consumable, from RevenueCat's transaction history.
+ * Lets the pass survive a cold start and come back on another install of the same
+ * RevenueCat customer, since consumables have no entitlement to check.
+ */
+function getLastPass24hPurchaseAt(customerInfo: CustomerInfo | null) {
+  const productId = revenueCatConfig.products.consumable.productId;
+
+  if (!customerInfo || !productId) {
+    return null;
+  }
+
+  return customerInfo.nonSubscriptionTransactions.reduce<number | null>(
+    (latest, transaction) => {
+      if (transaction.productIdentifier !== productId) {
+        return latest;
+      }
+
+      const purchasedAt = Date.parse(transaction.purchaseDate);
+
+      if (Number.isNaN(purchasedAt)) {
+        return latest;
+      }
+
+      return latest === null || purchasedAt > latest ? purchasedAt : latest;
+    },
+    null
   );
 }
 
@@ -176,6 +207,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
   const [isLoading, setIsLoading] = useState(false);
   const [offerings, setOfferings] = useState<PurchasesOfferings | null>(null);
   const hasLifetimeAccess = hasLifetimeProductAccess(customerInfo);
+  const lastPass24hPurchaseAt = getLastPass24hPurchaseAt(customerInfo);
   const pass24hPackage = findPackageByProductId(
     offerings,
     revenueCatConfig.products.consumable
@@ -481,6 +513,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
       hasLifetimeAccess,
       isConfigured,
       isLoading,
+      lastPass24hPurchaseAt,
       lifetimePriceString,
       offerings,
       pass24hPriceString,
@@ -498,6 +531,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
       hasLifetimeAccess,
       isConfigured,
       isLoading,
+      lastPass24hPurchaseAt,
       lifetimePriceString,
       offerings,
       pass24hPriceString,
