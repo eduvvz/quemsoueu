@@ -1248,6 +1248,206 @@
       "athletes_91": {
         "name": "Anderson Silva",
         "description": "Lenda brasileira do MMA."
+      },
+      "athletes_92": {
+        "name": "Kaká",
+        "description": "Meia brasileiro, Bola de Ouro de 2007."
+      },
+      "athletes_93": {
+        "name": "Rivaldo",
+        "description": "Atacante brasileiro, campeão da Copa de 2002."
+      },
+      "athletes_94": {
+        "name": "Cafu",
+        "description": "Lateral-direito que ergueu a Copa de 2002 como capitão."
+      },
+      "athletes_95": {
+        "name": "Garrincha",
+        "description": "Ponta brasileiro, campeão das Copas de 1958 e 1962."
+      },
+      "athletes_96": {
+        "name": "Vinícius Júnior",
+        "description": "Ponta brasileiro e estrela do Real Madrid."
+      },
+      "athletes_97": {
+        "name": "Gabriel Medina",
+        "description": "Surfista brasileiro, tricampeão mundial."
+      },
+      "athletes_98": {
+        "name": "Rayssa Leal",
+        "description": "Skatista brasileira, a Fadinha, medalhista olímpica."
+      },
+      "athletes_99": {
+        "name": "Oscar Schmidt",
+        "description": "Mão Santa, maior cestinha da história das Olimpíadas."
+      },
+      "athletes_100": {
+        "name": "Emerson Fittipaldi",
+        "description": "Bicampeão mundial de Fórmula 1 brasileiro."
+      },
+      "athletes_101": {
+        "name": "Sócrates",
+        "description": "Meia e capitão da Seleção na Copa de 1982."
+      },
+      "athletes_102": {
+        "name": "Babe Ruth",
+        "description": "Lenda do beisebol americano, rei dos home runs."
+      },
+      "athletes_103": {
+        "name": "Kareem Abdul-Jabbar",
+        "description": "Lenda da NBA famosa pelo arremesso gancho."
+      },
+      "athletes_104": {
+        "name": "Carl Lewis",
+        "description": "Velocista e saltador americano com nove ouros olímpicos."
+      },
+      "athletes_105": {
+        "name": "Jesse Owens",
+        "description": "Velocista americano, quatro ouros nas Olimpíadas de 1936."
+      },
+      "athletes_106": {
+        "name": "Katie Ledecky",
+        "description": "Nadadora americana de longa distância, multicampeã olímpica."
+      },
+      "athletes_107": {
+        "name": "Patrick Mahomes",
+        "description": "Quarterback do Kansas City Chiefs, campeão do Super Bowl."
+      },
+      "athletes_108": {
+        "name": "Megan Rapinoe",
+        "description": "Estrela do futebol americano, bicampeã da Copa feminina."
+      },
+      "athletes_109": {
+        "name": "Tony Hawk",
+        "description": "Lendário skatista americano."
+      },
+      "athletes_110": {
+        "name": "Coco Gauff",
+        "description": "Tenista americana campeã de Grand Slam."
+      },
+      "athletes_111": {
+        "name": "Shohei Ohtani",
+        "description": "Astro japonês do beisebol que arremessa e rebate."
+      },
+      "athletes_112": {
+        "name": "Antoine Griezmann",
+        "description": "Atacante francês, campeão da Copa de 2018."
+      },
+      "athletes_113": {
+        "name": "Tony Parker",
+        "description": "Armador francês, tetracampeão da NBA pelo Spurs."
+      },
+      "athletes_114": {
+        "name": "Teddy Riner",
+        "description": "Judoca francês com vários ouros olímpicos."
+      },
+      "athletes_115": {
+        "name": "Michel Platini",
+        "description": "Meia francês, três vezes Bola de Ouro."
+      },
+      "athletes_116": {
+        "name": "Victor Wembanyama",
+        "description": "Gigante francês, estrela do San Antonio Spurs na NBA."
+      },
+      "athletes_117": {
+        "name": "Léon Marchand",
+        "description": "Nadador francês, quatro ouros individuais em Paris 2024."
+      },
+      "athletes_118": {
+        "name": "Alain Prost",
+        "description": "Francês tetracampeão mundial de Fórmula 1."
+      },
+      "athletes_119": {
+        "name": "Canelo Álvarez",
+        "description": "Campeão mexicano de boxe."
+      },
+      "athletes_120": {
+        "name": "Hugo Sánchez",
+        "description": "Atacante mexicano famoso pelos gols de bicicleta no Real Madrid."
+      },
+      "athletes_121": {
+        "name": "Rafael Márquez",
+        "description": "Zagueiro mexicano que jogou cinco Copas do Mundo."
+      },
+      "athletes_122": {
+        "name": "Chicharito",
+        "description": "Javier Hernández, maior artilheiro da seleção mexicana."
+      },
+      "athletes_123": {
+        "name": "Checo Pérez",
+        "description": "Piloto mexicano de Fórmula 1."
+      },
+      "athletes_124": {
+        "name": "Lorena Ochoa",
+        "description": "Golfista mexicana que foi número um do mundo."
+      },
+      "athletes_125": {
+        "name": "Julio César Chávez",
+        "description": "Lenda mexicana do boxe."
+      },
+      "athletes_126": {
+        "name": "James Rodríguez",
+        "description": "Meia colombiano, artilheiro da Copa de 2014."
+      },
+      "athletes_127": {
+        "name": "Radamel Falcao",
+        "description": "Atacante colombiano apelidado de El Tigre."
+      },
+      "athletes_128": {
+        "name": "Carlos Valderrama",
+        "description": "Meia colombiano famoso pelo cabelo loiro cacheado."
+      },
+      "athletes_129": {
+        "name": "René Higuita",
+        "description": "Goleiro colombiano famoso pela defesa do escorpião."
+      },
+      "athletes_130": {
+        "name": "Juan Pablo Montoya",
+        "description": "Piloto colombiano que venceu na F1 e nas 500 Milhas de Indianápolis."
+      },
+      "athletes_131": {
+        "name": "Egan Bernal",
+        "description": "Ciclista colombiano campeão do Tour de France."
+      },
+      "athletes_132": {
+        "name": "Caterine Ibargüen",
+        "description": "Atleta colombiana do salto triplo, campeã olímpica."
+      },
+      "athletes_133": {
+        "name": "Andrés Iniesta",
+        "description": "Meia espanhol que fez o gol do título da Copa de 2010."
+      },
+      "athletes_134": {
+        "name": "Johan Cruyff",
+        "description": "Lenda do futebol holandês e ícone do futebol total."
+      },
+      "athletes_135": {
+        "name": "Valentino Rossi",
+        "description": "Lenda italiana da MotoGP, o número 46."
+      },
+      "athletes_136": {
+        "name": "Nadia Comăneci",
+        "description": "Ginasta romena que tirou o primeiro 10 da história olímpica."
+      },
+      "athletes_137": {
+        "name": "Eliud Kipchoge",
+        "description": "Lenda queniana da maratona e campeão olímpico."
+      },
+      "athletes_138": {
+        "name": "Lamine Yamal",
+        "description": "Ponta espanhol adolescente do Barcelona."
+      },
+      "athletes_139": {
+        "name": "Harry Kane",
+        "description": "Capitão da Inglaterra e artilheiro implacável."
+      },
+      "athletes_140": {
+        "name": "Didier Drogba",
+        "description": "Atacante marfinense e ídolo do Chelsea."
+      },
+      "athletes_141": {
+        "name": "Carlos Alcaraz",
+        "description": "Astro espanhol do tênis, campeão de Grand Slam."
       }
     },
     "musicians": {

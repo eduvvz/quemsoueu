@@ -3,21 +3,19 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import categoriesData from '@/assets/categories/categories.json';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { showRewardedAdForPremiumSession } from '@/lib/admob';
+import {
+  categories,
+  Category,
+  categoryRequiresUnlock,
+  isCategoryFreeToday,
+} from '@/lib/category-access';
 import { t } from '@/lib/i18n';
-import { monetizationConfig, useMonetization } from '@/lib/monetization';
+import { useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
 
-type Category = (typeof categoriesData)[number];
-
-const categories = [...categoriesData].sort((first, second) => first.order - second.order);
-const freeCategoryIds = categories
-  .filter((category) => !category.isPremium)
-  .slice(0, monetizationConfig.free.maxFreeCategories)
-  .map((category) => category.id);
 
 const categoryMarks: Record<string, string> = {
   movies_tv: 'TV',
@@ -70,10 +68,6 @@ export default function CategoriesScreen() {
   const isAdvanceEnabled = selectedIds.length > 0;
   const shouldBackToHome = params.from === 'round_end';
 
-  function categoryRequiresUnlock(category: Category) {
-    return category.isPremium || !freeCategoryIds.includes(category.id);
-  }
-
   function openPaywall(category: Category | null, trigger: 'home' | 'locked_category') {
     setPaywallCategory(category);
     setRewardedAdError(null);
@@ -98,6 +92,8 @@ export default function CategoriesScreen() {
       category_id: category.id,
       action: willSelect ? 'selected' : 'deselected',
       is_premium: category.isPremium,
+      requires_unlock: requiresUnlock,
+      is_free_today: isCategoryFreeToday(category),
     });
     setSelectedIds((current) =>
       current.includes(category.id)
@@ -197,10 +193,16 @@ export default function CategoriesScreen() {
   function renderCategory({ item }: { item: Category }) {
     const isSelected = selectedIds.includes(item.id);
     const requiresUnlock = categoryRequiresUnlock(item);
+    const isFreeToday = isCategoryFreeToday(item);
     const isUnlocked = isCategoryUnlocked(item.id, requiresUnlock);
     const unlockState = getCategoryUnlockState(item.id, requiresUnlock);
     const isLocked = requiresUnlock && !isUnlocked;
-    const badgeText = t(`app.categories.badges.${unlockState}`);
+    // Premium decks keep the premium look even when free today: it's a showcase.
+    const isPremiumLook = item.isPremium;
+    const badgeText =
+      isFreeToday && unlockState === 'free'
+        ? t('app.categories.badges.free_today')
+        : t(`app.categories.badges.${unlockState}`);
 
     return (
       <View style={styles.tileSlot}>
@@ -208,7 +210,7 @@ export default function CategoriesScreen() {
           onPress={() => toggleCategory(item)}
           style={({ pressed }) => [
             styles.modeTile,
-            requiresUnlock && styles.modeTilePremium,
+            isPremiumLook && styles.modeTilePremium,
             isLocked && styles.modeTileLocked,
             isSelected && styles.modeTileSelected,
             pressed && styles.tilePressed,
@@ -217,13 +219,13 @@ export default function CategoriesScreen() {
             <View
               style={[
                 styles.mark,
-                requiresUnlock && styles.markPremium,
+                isPremiumLook && styles.markPremium,
                 isSelected && styles.markSelected,
               ]}>
               <Text
                 style={[
                   styles.markText,
-                  requiresUnlock && styles.markTextPremium,
+                  isPremiumLook && styles.markTextPremium,
                   isSelected && styles.markTextSelected,
                 ]}>
                 {categoryMarks[item.id] ?? 'PLAY'}
@@ -232,13 +234,13 @@ export default function CategoriesScreen() {
             <View
               style={[
                 styles.statePill,
-                requiresUnlock && styles.statePillPremium,
+                isPremiumLook && styles.statePillPremium,
                 isSelected && styles.statePillSelected,
               ]}>
               <Text
                 style={[
                   styles.statePillText,
-                  requiresUnlock && styles.statePillTextPremium,
+                  isPremiumLook && styles.statePillTextPremium,
                   isSelected && styles.statePillTextSelected,
                 ]}>
                 {isSelected ? t('app.categories.badges.selected') : badgeText}
@@ -247,17 +249,17 @@ export default function CategoriesScreen() {
           </View>
 
           <View style={styles.tileCopy}>
-            <Text style={[styles.cardTitle, requiresUnlock && styles.lockedText]} numberOfLines={2}>
+            <Text style={[styles.cardTitle, isPremiumLook && styles.lockedText]} numberOfLines={2}>
               {t(item.nameKey)}
             </Text>
             <Text
-              style={[styles.cardDescription, requiresUnlock && styles.lockedDescription]}
+              style={[styles.cardDescription, isPremiumLook && styles.lockedDescription]}
               numberOfLines={3}>
               {t(item.descriptionKey)}
             </Text>
           </View>
 
-          <View style={[styles.tileAccent, requiresUnlock && styles.tileAccentPremium]} />
+          <View style={[styles.tileAccent, isPremiumLook && styles.tileAccentPremium]} />
         </Pressable>
       </View>
     );

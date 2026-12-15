@@ -16,7 +16,6 @@ import { getPostHogClient } from "@/lib/posthog";
 
 export const monetizationConfig = {
   free: {
-    maxFreeCategories: 3,
     sessionRoundsPerAd: 5,
     rewardedAdCooldownMs: 3 * 60 * 1000,
     adsBeforePaywall: 2,

@@ -25,6 +25,7 @@
       "actionHint": "Ready when at least one mode is selected",
       "badges": {
         "free": "Free",
+        "free_today": "Free today",
         "locked": "PRO",
         "ad_session": "Session",
         "pass_24h": "Pass",

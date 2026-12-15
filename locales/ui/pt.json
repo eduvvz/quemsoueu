@@ -25,6 +25,7 @@
       "actionHint": "Pronto com pelo menos um modo",
       "badges": {
         "free": "Grátis",
+        "free_today": "Grátis hoje",
         "locked": "PRO",
         "ad_session": "Sessão",
         "pass_24h": "Pass",
