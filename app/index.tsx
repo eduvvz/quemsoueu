@@ -4,10 +4,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
+import { categories } from '@/lib/category-access';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
+
+// "Play now" starts a normal round on every free deck, skipping both choice screens.
+const QUICK_START_CATEGORY_IDS = categories
+  .filter((category) => !category.isPremium)
+  .map((category) => category.id);
 
 const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -155,8 +161,19 @@ export default function HomeScreen() {
         <View style={styles.actions}>
           <Pressable
             onPress={() => {
-              getPostHogClient().capture('home_start_tapped');
-              router.push('/categories');
+              getPostHogClient().capture('home_start_tapped', { quick_start: true });
+              getPostHogClient().capture('game_started', {
+                category_ids: QUICK_START_CATEGORY_IDS,
+                category_count: QUICK_START_CATEGORY_IDS.length,
+                quick_start: true,
+              });
+              router.push({
+                pathname: '/game',
+                params: {
+                  categories: QUICK_START_CATEGORY_IDS.join(','),
+                  autostart: 'normal',
+                },
+              });
             }}
             style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryPressed]}>
             <Text style={styles.primaryButtonText}>{t('app.home.start')}</Text>

@@ -11,7 +11,7 @@
       "subtitle": "Pick a deck, hold the phone up, and let the room do the rest.",
       "previewWord": "Movie Star",
       "start": "Play now",
-      "startHint": "Choose modes and start a round",
+      "startHint": "Free decks, 90-second round",
       "categories": "Browse categories",
       "removeAds": "Remove ads",
       "passTimeLeft": "Premium · %{time} left",
@@ -36,7 +36,8 @@
         "empty": "No mode selected",
         "one": "1 mode selected",
         "other": "%{count} modes selected"
-      }
+      },
+      "lockedNotice": "Play a free game first. Then you can unlock PRO decks."
     },
     "game": {
       "pass": "Pass",
@@ -78,7 +79,17 @@
       "tiltHintPortraitTitle": "Hold your phone horizontally",
       "tiltHintPortrait": "Turn your phone to continue.",
       "restart": "Restart match",
-      "newMatch": "New match"
+      "newMatch": "New match",
+      "firstRun": {
+        "title": "How to play",
+        "stepHold": "Hold the phone on your forehead, screen facing your friends.",
+        "stepCorrect": "Your friends give clues. Got it? Tilt right or tap the left side.",
+        "stepPass": "Stuck? Tilt left or tap the right side to pass.",
+        "practice": "Practice with %{count} cards",
+        "skip": "Skip",
+        "skipPractice": "Skip practice"
+      },
+      "practiceLabel": "Practice"
     },
     "premium": {
       "offerBadge": "UPGRADE",

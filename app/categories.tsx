@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -43,6 +43,7 @@ export default function CategoriesScreen() {
   const [paywallCategory, setPaywallCategory] = useState<Category | null>(null);
   const [isRewardedAdLoading, setIsRewardedAdLoading] = useState(false);
   const [rewardedAdError, setRewardedAdError] = useState<string | null>(null);
+  const [isLockedNoticeVisible, setIsLockedNoticeVisible] = useState(false);
   const insets = useSafeAreaInsets();
   const {
     adCooldownRemainingMs,
@@ -50,6 +51,7 @@ export default function CategoriesScreen() {
     getCategoryUnlockState,
     isCategoryUnlocked,
     isPremiumUser,
+    roundsPlayed,
     trackMonetizationEvent,
     unlock24hPass,
     watchAdToUnlockSession,
@@ -83,6 +85,16 @@ export default function CategoriesScreen() {
     const isUnlocked = isCategoryUnlocked(category.id, requiresUnlock);
 
     if (!isUnlocked) {
+      // No sales screen before the player has finished a single game: just a light
+      // notice. The paywall is still one tap away through the header button.
+      if (roundsPlayed === 0) {
+        setIsLockedNoticeVisible(true);
+        getPostHogClient().capture('locked_category_notice_shown', {
+          category_id: category.id,
+        });
+        return;
+      }
+
       openPaywall(category, 'locked_category');
       return;
     }
@@ -189,6 +201,16 @@ export default function CategoriesScreen() {
 
     router.replace('/');
   }
+
+  useEffect(() => {
+    if (!isLockedNoticeVisible) {
+      return;
+    }
+
+    const timer = setTimeout(() => setIsLockedNoticeVisible(false), 3200);
+
+    return () => clearTimeout(timer);
+  }, [isLockedNoticeVisible]);
 
   function renderCategory({ item }: { item: Category }) {
     const isSelected = selectedIds.includes(item.id);
@@ -322,6 +344,15 @@ export default function CategoriesScreen() {
           </View>
         }
       />
+      {isLockedNoticeVisible ? (
+        <View
+          pointerEvents="none"
+          style={[styles.lockedNotice, { bottom: Math.max(insets.bottom, 16) + 96 }]}>
+          <Text accessibilityRole="alert" style={styles.lockedNoticeText}>
+            {t('app.categories.lockedNotice')}
+          </Text>
+        </View>
+      ) : null}
       <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.actionSummary}>
           <Text style={styles.footerText}>{getSelectionText()}</Text>
@@ -601,6 +632,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     color: '#FFFFFF',
+  },
+  lockedNotice: {
+    position: 'absolute',
+    right: 16,
+    left: 16,
+    zIndex: 5,
+    borderRadius: 18,
+    backgroundColor: 'rgba(17, 24, 39, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(250, 204, 21, 0.6)',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  lockedNoticeText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+    lineHeight: 19,
+    textAlign: 'center',
   },
   actionBar: {
     position: 'absolute',
