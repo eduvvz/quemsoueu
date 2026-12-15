@@ -188,7 +188,7 @@ export default function CategoriesScreen() {
   }
 
   async function handleRevenueCatPaywall() {
-    await presentPaywallIfNeeded();
+    await presentPaywallIfNeeded(paywallTrigger);
   }
 
   function handleBack() {

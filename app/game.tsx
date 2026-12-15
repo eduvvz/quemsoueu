@@ -1259,7 +1259,7 @@ export default function GameScreen() {
   }
 
   async function handleRevenueCatPaywall() {
-    await presentPaywallIfNeeded();
+    await presentPaywallIfNeeded('post_round');
   }
 
   return (

@@ -11,7 +11,9 @@ Catálogo dos eventos do app. Propriedades em `snake_case`. Atualize este arquiv
 | Pessoa (`$set`) | `rounds_played_total` | a cada `game_completed` |
 | Pessoa (`$set_once`) | `first_round_completed_at` | no primeiro `game_completed` |
 
-O RevenueCat recebe o atributo `$posthogUserId` (distinct id do PostHog). Com a integração PostHog ativada no painel do RevenueCat, compras, renovações e reembolsos chegam ao mesmo person.
+O RevenueCat recebe o atributo `$posthogUserId` (distinct id do PostHog, enviado depois de `posthog.ready()`). Com a integração PostHog ativada no painel do RevenueCat, compras, renovações e reembolsos chegam ao mesmo person.
+
+**Receita:** use uma fonte só no Revenue Analytics, `purchase_completed` (`revenue` + `currency`) **ou** os eventos da integração do RevenueCat. As duas juntas contam a mesma compra duas vezes.
 
 ## Rodadas
 
@@ -45,17 +47,21 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | Evento | Quando | Propriedades |
 |---|---|---|
 | `paywall_viewed` | Paywall exibido | `trigger`: `home` / `locked_category` / `post_round`, `category_id?`, `rounds_played?` |
-| `paywall_purchase_tapped` | Tocou em comprar | `product_id` (`pass_24h` / `lifetime`), `store_product_id`, `trigger`, `price`, `currency`, `price_string` |
-| `purchase_completed` | Compra concluída na loja | as de cima com o preço e a moeda **reais** do produto, `revenue`, `transaction_id` |
+| `paywall_purchase_tapped` | Tocou em comprar (paywall próprio) | `product_id` (`pass_24h` / `lifetime`), `store_product_id`, `trigger`, `paywall` (`custom`), `price`, `currency`, `price_string` |
+| `purchase_completed` | Compra concluída na loja, no paywall próprio ou no do RevenueCat | as de cima com o preço e a moeda **reais** do produto, `revenue`, `transaction_id`. `paywall`: `custom` ou `revenuecat_native`. No nativo, o produto vem das transações novas no customer info; se não der para identificar, `product_id` = `unknown` e preço nulo |
 | `purchase_failed` | Erro ou cancelamento | as de cima + `error_code`, `error_message`, `user_cancelled` |
 | `paywall_dismissed` | O paywall fechou | `trigger`, `has_category`, `became_premium` (fechou por causa de uma compra) |
 | `restore_purchases_tapped` / `_completed` / `_failed` | Restaurar compras | `has_lifetime_access`, `restored_pass_24h` / `error_code`, `user_cancelled` |
-| `revenuecat_paywall_closed` | Paywall nativo do RevenueCat fechou | `result` (`PURCHASED`, `RESTORED`, `CANCELLED`, `ERROR`, `NOT_PRESENTED`), `conditional` |
+| `revenuecat_paywall_closed` | Paywall nativo do RevenueCat fechou | `result` (`PURCHASED`, `RESTORED`, `CANCELLED`, `ERROR`, `NOT_PRESENTED`), `conditional`, `trigger` |
 | `rewarded_ad_watched`, `category_unlocked_by_ad` | Anúncio premiado liberou deck | `category_id`, `rounds` |
 | `interstitial_ad_requested` / `_shown` / `_skipped` | Intersticial entre rodadas | `action`, `rounds_played` |
 | `admob_diagnostic` | Ciclo de vida do AdMob | `stage`, `ad_format`, `error_code`, ... |
 
 Funil de compra: `paywall_viewed` → `paywall_purchase_tapped` → `purchase_completed` / `purchase_failed`, quebrado por `trigger`.
+
+## Feature flags e experimentos
+
+`monetization-interruptions` (payload com as regras de interrupção) é lido com `getFeatureFlagPayload`, que não envia exposição. Por isso `reportInterruptionsExposure()` (`lib/monetization.tsx`) chama `getFeatureFlag` sempre que um jogador não premium passa por uma decisão de interrupção: o SDK envia `$feature_flag_called` uma vez por valor por sessão, e um experimento nessa flag conta a exposição certa.
 
 ### Removidos
 

@@ -78,6 +78,19 @@ function readInterruptionRules(payload: unknown): InterruptionRules {
   };
 }
 
+/**
+ * Sends $feature_flag_called for the interruptions flag, so an experiment on it counts
+ * exposures. getFeatureFlagPayload() never sends it. The SDK reports it once per flag
+ * value per session, so calling this on every decision is cheap.
+ */
+function reportInterruptionsExposure() {
+  try {
+    getPostHogClient().getFeatureFlag(interruptionsFlagKey);
+  } catch {
+    // Analytics only: never block the game on it.
+  }
+}
+
 function getRemoteInterruptionRules() {
   try {
     return readInterruptionRules(
@@ -345,8 +358,14 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
         setPostRoundPaywallsThisSession((current) => current + 1);
       },
       shouldShowInterstitialAd: () => {
+        if (isPremiumUser) {
+          return false;
+        }
+
+        // Exposure only for players these rules can interrupt (premium never sees ads).
+        reportInterruptionsExposure();
+
         if (
-          isPremiumUser ||
           roundsPlayed < interruptionRules.minRoundsBeforeInterruptions
         ) {
           return false;
@@ -366,6 +385,10 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
         );
       },
       shouldShowPostRoundPaywall: (completedRounds) => {
+        if (!isPremiumUser) {
+          reportInterruptionsExposure();
+        }
+
         return (
           !isPremiumUser &&
           completedRounds >= interruptionRules.minRoundsBeforeInterruptions &&
@@ -387,6 +410,8 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
         }
 
         if (trigger === "post_round") {
+          reportInterruptionsExposure();
+
           return (
             roundsPlayed >= interruptionRules.minRoundsBeforeInterruptions &&
             postRoundPaywallsThisSession <

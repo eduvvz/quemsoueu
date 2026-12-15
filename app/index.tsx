@@ -101,7 +101,7 @@ export default function HomeScreen() {
   }
 
   async function handleRevenueCatPaywall() {
-    await presentPaywallIfNeeded();
+    await presentPaywallIfNeeded('home');
   }
 
   return (
