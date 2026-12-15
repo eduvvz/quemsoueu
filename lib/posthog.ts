@@ -1,6 +1,8 @@
 import Constants from 'expo-constants';
 import PostHog from 'posthog-react-native';
 
+import { getLocale } from '@/lib/i18n';
+
 const apiKey = Constants.expoConfig?.extra?.posthogProjectToken as string | undefined;
 const host = Constants.expoConfig?.extra?.posthogHost as string | undefined;
 const isPostHogConfigured = Boolean(apiKey && apiKey !== 'phc_your_project_token_here');
@@ -61,6 +63,12 @@ export function getPostHogClient() {
     });
 
     posthogClient.debug(__DEV__);
+
+    // The app's UI language (en / es / pt), on every event and on the person. This SDK
+    // version doesn't apply survey translations, so each survey targets one language.
+    const appLanguage = getLocale();
+    void posthogClient.register({ app_language: appLanguage });
+    posthogClient.setPersonProperties({ app_language: appLanguage });
   }
 
   return posthogClient;

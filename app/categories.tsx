@@ -71,6 +71,14 @@ export default function CategoriesScreen() {
   const isAdvanceEnabled = selectedIds.length > 0;
   const shouldBackToHome = params.from === 'round_end';
 
+  // Player chose "new match" after a round: a calm moment that triggers the game
+  // feedback survey (once per screen visit).
+  useEffect(() => {
+    if (shouldBackToHome) {
+      getPostHogClient().capture('new_match_opened');
+    }
+  }, [shouldBackToHome]);
+
   function openPaywall(category: Category | null, trigger: 'home' | 'locked_category') {
     setPaywallCategory(category);
     setPaywallTrigger(trigger);

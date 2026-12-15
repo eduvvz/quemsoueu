@@ -10,6 +10,7 @@ Catálogo dos eventos do app. Propriedades em `snake_case`. Atualize este arquiv
 | Pessoa (`$set`) | `is_premium`, `premium_type`, `has_active_pass` | gravadas quando o estado do RevenueCat é conhecido (`app/_layout.tsx`) |
 | Pessoa (`$set`) | `rounds_played_total` | a cada `game_completed` |
 | Pessoa (`$set_once`) | `first_round_completed_at` | no primeiro `game_completed` |
+| Super property e pessoa | `app_language` | `en` / `es` / `pt`: idioma da interface do app (`lib/posthog.ts`). Usado para direcionar os surveys |
 
 O RevenueCat recebe o atributo `$posthogUserId` (distinct id do PostHog, enviado depois de `posthog.ready()`). Com a integração PostHog ativada no painel do RevenueCat, compras, renovações e reembolsos chegam ao mesmo person.
 
@@ -40,6 +41,7 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | `tutorial_skipped` | Pulou (`step`: `intro` / `practice`) |
 | `locked_category_notice_shown` | Tocou num deck PRO antes da primeira partida (no lugar do paywall) |
 | `home_start_tapped` | "Jogar agora" na home |
+| `new_match_opened` | Abriu a escolha de decks por "Nova partida" depois de uma rodada. Dispara o survey de feedback do jogo |
 | `category_toggled` | Selecionou/desmarcou deck: `category_id`, `action`, `requires_unlock` (bloqueio real), `is_premium_catalog` (atributo do catálogo), `is_free_today` |
 
 ## Monetização
@@ -50,7 +52,8 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | `paywall_purchase_tapped` | Tocou em comprar (paywall próprio) | `product_id` (`pass_24h` / `lifetime`), `store_product_id`, `trigger`, `paywall` (`custom`), `price`, `currency`, `price_string` |
 | `purchase_completed` | Compra concluída na loja, no paywall próprio ou no do RevenueCat | as de cima com o preço e a moeda **reais** do produto, `revenue`, `transaction_id`. `paywall`: `custom` ou `revenuecat_native`. No nativo, o produto vem das transações novas no customer info; se não der para identificar, `product_id` = `unknown` e preço nulo |
 | `purchase_failed` | Erro ou cancelamento | as de cima + `error_code`, `error_message`, `user_cancelled` |
-| `paywall_dismissed` | O paywall fechou | `trigger`, `has_category`, `became_premium` (fechou por causa de uma compra) |
+| `paywall_dismissed` | O paywall fechou | `trigger`, `has_category`, `became_premium` (fechou por causa de uma compra), `alternative` (`watch_ad` / `revenuecat_paywall` / `null`) |
+| `paywall_declined` | O paywall próprio fechou sem compra e sem escolher o anúncio ou o paywall nativo | `trigger`, `has_category`. Dispara o survey "por que não agora?" |
 | `restore_purchases_tapped` / `_completed` / `_failed` | Restaurar compras | `has_lifetime_access`, `restored_pass_24h` / `error_code`, `user_cancelled` |
 | `revenuecat_paywall_closed` | Paywall nativo do RevenueCat fechou | `result` (`PURCHASED`, `RESTORED`, `CANCELLED`, `ERROR`, `NOT_PRESENTED`), `conditional`, `trigger` |
 | `rewarded_ad_watched`, `category_unlocked_by_ad` | Anúncio premiado liberou deck | `category_id`, `rounds` |
@@ -70,6 +73,21 @@ Funil de compra: `paywall_viewed` → `paywall_purchase_tapped` → `purchase_co
 - `console.error` não é capturado (ruído de bibliotecas). Erros tratados no app (compra, anúncios) já viram eventos próprios, como `purchase_failed`.
 - Sem source maps, a stack trace aparece com o bundle Hermes minificado. O upload de source maps é um passo de build separado.
 - Crashes nativos (iOS/Android) não são capturados nesta versão do SDK.
+
+## Surveys
+
+O `PostHogSurveyProvider` (`app/_layout.tsx`) mostra os surveys popover do PostHog com as cores do jogo. Quem decide o que aparece, quando e para quem é o PostHog.
+
+Esta versão do SDK (`posthog-react-native` 4.42) **não aplica traduções** de survey, e a API do PostHog não aceita filtro por propriedade do evento no gatilho. Por isso cada survey existe uma vez por idioma (público: pessoa com `app_language`) e é disparado por um evento dedicado:
+
+| Survey | Gatilho | Público | Perguntas |
+|---|---|---|---|
+| Paywall: por que não agora? (pt / en / es) | `paywall_declined` | `app_language` | Motivo (escolha única + "outro" aberto) |
+| Feedback do jogo (pt / en / es) | `new_match_opened` | `app_language` e `rounds_played_total` >= 3 | Nota de 1 a 5 (emoji) + sugestão aberta opcional |
+
+- Cada pessoa vê cada survey uma vez, e nenhum survey aparece se ela viu outro nos últimos 7 dias.
+- `rounds_played_total` é gravado no servidor: quem chega a 3 rodadas passa a ser elegível na próxima abertura do app.
+- Respostas parciais ficam salvas (a nota vale mesmo sem a sugestão).
 
 ## Feature flags e experimentos
 

@@ -10,7 +10,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PostHogErrorBoundary, PostHogProvider } from 'posthog-react-native';
+import {
+  PostHogErrorBoundary,
+  PostHogProvider,
+  PostHogSurveyProvider,
+  type SurveyAppearance,
+} from 'posthog-react-native';
 
 import { initializeGoogleMobileAds } from '@/lib/admob';
 import { t } from '@/lib/i18n';
@@ -18,6 +23,19 @@ import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { RevenueCatProvider, useRevenueCat } from '@/lib/revenuecat';
 import { reportRoundKilledInBackground } from '@/lib/round-tracking';
+
+// Game colors for surveys. A survey's own appearance set in PostHog still wins.
+const surveyAppearance: SurveyAppearance = {
+  backgroundColor: '#111827',
+  textColor: '#FFFFFF',
+  borderColor: '#374151',
+  submitButtonColor: '#FDD400',
+  submitButtonTextColor: '#111827',
+  ratingButtonColor: '#1F2937',
+  ratingButtonActiveColor: '#FDD400',
+  inputBackground: '#1F2937',
+  inputTextColor: '#FFFFFF',
+};
 
 /** Shown when a render error escapes a screen. The boundary already sent the $exception. */
 function ErrorFallback({ onRetry }: { onRetry: () => void }) {
@@ -174,25 +192,30 @@ export default function RootLayout() {
         <PostHogErrorBoundary
           key={errorBoundaryKey}
           fallback={<ErrorFallback onRetry={() => setErrorBoundaryKey((key) => key + 1)} />}>
-          <BottomSheetModalProvider>
-            <RevenueCatProvider>
-              <MonetizationProvider>
-                <RevenueCatEntitlementBridge />
-                <Stack>
-                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                  <Stack.Screen
-                    name="categories"
-                    options={{
-                      headerShown: false,
-                      title: t('app.navigation.categories'),
-                    }}
-                  />
-                  <Stack.Screen name="game" options={{ headerShown: false }} />
-                </Stack>
-                <StatusBar style="light" />
-              </MonetizationProvider>
-            </RevenueCatProvider>
-          </BottomSheetModalProvider>
+          {/* Shows the PostHog surveys whose event trigger fires (see docs/tracking.md). */}
+          <PostHogSurveyProvider
+            defaultSurveyAppearance={surveyAppearance}
+            androidKeyboardBehavior="padding">
+            <BottomSheetModalProvider>
+              <RevenueCatProvider>
+                <MonetizationProvider>
+                  <RevenueCatEntitlementBridge />
+                  <Stack>
+                    <Stack.Screen name="index" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="categories"
+                      options={{
+                        headerShown: false,
+                        title: t('app.navigation.categories'),
+                      }}
+                    />
+                    <Stack.Screen name="game" options={{ headerShown: false }} />
+                  </Stack>
+                  <StatusBar style="light" />
+                </MonetizationProvider>
+              </RevenueCatProvider>
+            </BottomSheetModalProvider>
+          </PostHogSurveyProvider>
         </PostHogErrorBoundary>
       </PostHogProvider>
     </GestureHandlerRootView>
