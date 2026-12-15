@@ -19,12 +19,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FirstRunTutorial } from '@/components/FirstRunTutorial';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
 import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
+import { isTutorialDone, markTutorialDone } from '@/lib/onboarding';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
 
@@ -43,6 +45,11 @@ const LANDSCAPE_STABILITY_MS = 120;
 const FINAL_COUNTDOWN_SECONDS = 10;
 const URGENT_COUNTDOWN_SECONDS = 5;
 const RESUME_COUNTDOWN_SECONDS = 3;
+// The quick gesture hint only shows while the player is still learning.
+const QUICK_HINT_MAX_ROUNDS = 3;
+// Easy, universally known cards for the first-run practice round.
+const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
+const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
 const CONFETTI_PARTICLE_COUNT = 56;
 const CONFETTI_COLORS = ['#FACC15', '#22C55E', '#38BDF8', '#A855F7', '#F97316', '#EC4899'];
 
@@ -117,6 +124,14 @@ function getHorizontalTilt(
       return x;
   }
 }
+
+function isTimeMode(value: string | undefined): value is TimeMode {
+  return value !== undefined && value in TIME_MODES;
+}
+
+const practiceItems = getCategoryItems(PRACTICE_CATEGORY_IDS)
+  .filter((item) => PRACTICE_ITEM_IDS.includes(item.id))
+  .sort((first, second) => PRACTICE_ITEM_IDS.indexOf(first.id) - PRACTICE_ITEM_IDS.indexOf(second.id));
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -218,7 +233,7 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const screenWidth = Dimensions.get('window').width;
   const screenHeight = Dimensions.get('window').height;
-  const params = useLocalSearchParams<{ categories?: string }>();
+  const params = useLocalSearchParams<{ categories?: string; autostart?: string }>();
   const {
     adCooldownRemainingMs,
     canWatchRewardedAd,
@@ -249,6 +264,9 @@ export default function GameScreen() {
   const [selectedTimeMode, setSelectedTimeMode] = useState<TimeMode>('normal');
   const [isRoundActive, setIsRoundActive] = useState(false);
   const [isTutorialVisible, setIsTutorialVisible] = useState(false);
+  const [isFirstRunIntroVisible, setIsFirstRunIntroVisible] = useState(false);
+  // Untimed, unscored round with easy cards right after the first-run intro.
+  const [isPracticeRound, setIsPracticeRound] = useState(false);
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
   const isLandscape = devicePosture === 'landscape';
@@ -262,6 +280,10 @@ export default function GameScreen() {
   const items = useMemo(() => {
     const shuffleKey = roundSeed;
     void shuffleKey;
+
+    if (isPracticeRound) {
+      return practiceItems;
+    }
 
     const resolvedItems = getCategoryItems(selectedCategoryIds);
     const seenNames = new Set<string>();
@@ -280,7 +302,7 @@ export default function GameScreen() {
 
     // Unseen cards first, persisted per category (see lib/card-history).
     return buildDeck(uniqueItems);
-  }, [roundSeed, selectedCategoryIds]);
+  }, [isPracticeRound, roundSeed, selectedCategoryIds]);
 
   const [timeLeft, setTimeLeft] = useState<number>(totalTimeInSeconds);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -363,6 +385,18 @@ export default function GameScreen() {
   const hasItemsRef = useRef(hasItems);
   const handlePassRef = useRef<() => void>(() => {});
   const handleCorrectRef = useRef<() => void>(() => {});
+  const startRoundRef = useRef<(timeMode: TimeMode) => void>(() => {});
+  const didAutostartRef = useRef(false);
+
+  // "Play now" on the home screen skips the time-mode picker.
+  useEffect(() => {
+    if (didAutostartRef.current || !isTimeMode(params.autostart)) {
+      return;
+    }
+
+    didAutostartRef.current = true;
+    startRoundRef.current(params.autostart);
+  }, [params.autostart]);
 
   // Nobody touches the screen while the phone is on the forehead, so the OS auto-lock
   // (30s by default on iOS) would end every round. Released when leaving this screen.
@@ -544,7 +578,14 @@ export default function GameScreen() {
   }, [currentIndex, itemOpacity, itemTranslateX, roundSeed]);
 
   useEffect(() => {
-    if (!isRoundActive || isFinished || !isLandscape || isResumeCountingDown || isAppPaused) {
+    if (
+      !isRoundActive ||
+      isFinished ||
+      !isLandscape ||
+      isResumeCountingDown ||
+      isAppPaused ||
+      isPracticeRound
+    ) {
       return;
     }
 
@@ -560,7 +601,7 @@ export default function GameScreen() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isAppPaused, isFinished, isLandscape, isResumeCountingDown, isRoundActive]);
+  }, [isAppPaused, isFinished, isLandscape, isPracticeRound, isResumeCountingDown, isRoundActive]);
 
   useEffect(() => {
     if (!isRoundActive || isFinished || !isLandscape || !isFinalCountdown) {
@@ -672,10 +713,16 @@ export default function GameScreen() {
   }, [isResumeCountingDown, isRoundActive]);
 
   handlePassRef.current = handlePass;
+  startRoundRef.current = startRound;
   handleCorrectRef.current = handleCorrect;
 
   function goToNextItem() {
     if (!hasItems) {
+      return;
+    }
+
+    if (isPracticeRound && currentIndex + 1 >= items.length) {
+      finishPractice();
       return;
     }
 
@@ -793,14 +840,17 @@ export default function GameScreen() {
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
 
-    if (currentItem) {
-      markCardSeen(currentItem);
-    }
+    // Practice cards don't count: no card history and no word analytics.
+    if (!isPracticeRound) {
+      if (currentItem) {
+        markCardSeen(currentItem);
+      }
 
-    getPostHogClient().capture('word_passed', {
-      word: itemName,
-      category_ids: selectedCategoryIds,
-    });
+      getPostHogClient().capture('word_passed', {
+        word: itemName,
+        category_ids: selectedCategoryIds,
+      });
+    }
     animateFeedback('pass', () => {
       setPasses((current) => current + 1);
       setMissedItems((current) => [...current, itemName]);
@@ -822,14 +872,16 @@ export default function GameScreen() {
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
 
-    if (currentItem) {
-      markCardSeen(currentItem);
-    }
+    if (!isPracticeRound) {
+      if (currentItem) {
+        markCardSeen(currentItem);
+      }
 
-    getPostHogClient().capture('word_guessed_correct', {
-      word: itemName,
-      category_ids: selectedCategoryIds,
-    });
+      getPostHogClient().capture('word_guessed_correct', {
+        word: itemName,
+        category_ids: selectedCategoryIds,
+      });
+    }
     animateFeedback('correct', () => {
       animatePointPop();
       setScore((current) => current + 1);
@@ -905,11 +957,59 @@ export default function GameScreen() {
     Vibration.vibrate(30);
   }
 
+  function showQuickHintIfLearning() {
+    if (roundsPlayed < QUICK_HINT_MAX_ROUNDS) {
+      showTutorial();
+    }
+  }
+
   function startRound(timeMode: TimeMode) {
     setSelectedTimeMode(timeMode);
+
+    // Only brand-new players: someone who already finished a round knows the gesture.
+    if (roundsPlayed === 0 && !isTutorialDone() && practiceItems.length > 0) {
+      setIsFirstRunIntroVisible(true);
+      getPostHogClient().capture('tutorial_started', { time_mode: timeMode });
+      return;
+    }
+
     resetRound(timeMode);
     beginRoundWithCountdown();
+    showQuickHintIfLearning();
+  }
+
+  function startPracticeRound() {
+    setIsFirstRunIntroVisible(false);
+    setIsPracticeRound(true);
+    resetRound();
+    beginRoundWithCountdown();
     showTutorial();
+    getPostHogClient().capture('tutorial_practice_started', {
+      card_count: practiceItems.length,
+    });
+  }
+
+  function startRealRoundAfterTutorial() {
+    markTutorialDone();
+    setIsFirstRunIntroVisible(false);
+    setIsPracticeRound(false);
+    resetRound();
+    beginRoundWithCountdown();
+    showTutorial();
+  }
+
+  function skipTutorial() {
+    getPostHogClient().capture('tutorial_skipped', {
+      step: isPracticeRound ? 'practice' : 'intro',
+    });
+    startRealRoundAfterTutorial();
+  }
+
+  function finishPractice() {
+    getPostHogClient().capture('tutorial_completed', {
+      card_count: practiceItems.length,
+    });
+    startRealRoundAfterTutorial();
   }
 
   function handleStageTap(pageX: number) {
@@ -924,7 +1024,7 @@ export default function GameScreen() {
   function performRestart() {
     resetRound();
     beginRoundWithCountdown();
-    showTutorial();
+    showQuickHintIfLearning();
   }
 
   function performNewMatch() {
@@ -1115,7 +1215,7 @@ export default function GameScreen() {
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.78}>
-            {formatTime(timeLeft)}
+            {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
           </Text>
           {isFeedbackActive ? (
             <Text
@@ -1286,6 +1386,13 @@ export default function GameScreen() {
             <Text style={styles.orientationWarningDescription}>
               {t('app.game.tiltHintPortrait')}
             </Text>
+            {isPracticeRound ? (
+              <Pressable
+                onPress={skipTutorial}
+                style={({ pressed }) => [styles.practiceSkipButton, pressed && styles.buttonPressed]}>
+                <Text style={styles.practiceSkipText}>{t('app.game.firstRun.skipPractice')}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           <View style={[styles.itemContent, isLandscape && styles.itemContentLandscape]}>
@@ -1352,6 +1459,14 @@ export default function GameScreen() {
             <Text style={styles.tutorialText}>{t('app.game.tutorialRight')}</Text>
           </View>
         </Animated.View>
+      ) : null}
+
+      {isFirstRunIntroVisible ? (
+        <FirstRunTutorial
+          practiceCardCount={practiceItems.length}
+          onPractice={startPracticeRound}
+          onSkip={skipTutorial}
+        />
       ) : null}
 
       {resumeCountdown !== null ? (
@@ -2036,6 +2151,19 @@ const styles = StyleSheet.create({
   },
   inverseButtonText: {
     color: '#FFFFFF',
+  },
+  practiceSkipButton: {
+    marginTop: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.32)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  practiceSkipText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
   tutorialOverlay: {
     position: 'absolute',

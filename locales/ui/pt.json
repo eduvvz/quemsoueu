@@ -11,7 +11,7 @@
       "subtitle": "Escolha os modos, levante o celular e deixe a roda jogar.",
       "previewWord": "Estrela do cinema",
       "start": "Jogar agora",
-      "startHint": "Escolha modos e comece a rodada",
+      "startHint": "Decks grátis, rodada de 90 segundos",
       "categories": "Ver categorias",
       "removeAds": "Remover anúncios",
       "passTimeLeft": "Premium · %{time} restantes",
@@ -36,7 +36,8 @@
         "empty": "Nenhum modo selecionado",
         "one": "1 modo selecionado",
         "other": "%{count} modos selecionados"
-      }
+      },
+      "lockedNotice": "Jogue uma partida grátis primeiro. Depois você pode liberar os decks PRO."
     },
     "game": {
       "pass": "Passar",
@@ -78,7 +79,17 @@
       "tiltHintPortraitTitle": "Posicione o celular na horizontal",
       "tiltHintPortrait": "Vire o celular para continuar.",
       "restart": "Reiniciar partida",
-      "newMatch": "Nova partida"
+      "newMatch": "Nova partida",
+      "firstRun": {
+        "title": "Como jogar",
+        "stepHold": "Coloque o celular na testa, com a tela virada para os amigos.",
+        "stepCorrect": "Seus amigos dão dicas. Acertou? Incline para a direita ou toque à esquerda.",
+        "stepPass": "Não sabe? Incline para a esquerda ou toque à direita para passar.",
+        "practice": "Treinar com %{count} cartas",
+        "skip": "Pular",
+        "skipPractice": "Pular treino"
+      },
+      "practiceLabel": "Treino"
     },
     "premium": {
       "offerBadge": "UPGRADE",
