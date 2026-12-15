@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
+import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
@@ -115,17 +116,6 @@ function getHorizontalTilt(
     default:
       return x;
   }
-}
-
-function shuffleItems<T>(items: T[]) {
-  const shuffled = [...items];
-
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
-  }
-
-  return shuffled;
 }
 
 function formatTime(totalSeconds: number) {
@@ -288,7 +278,8 @@ export default function GameScreen() {
         return true;
       });
 
-    return shuffleItems(uniqueItems);
+    // Unseen cards first, persisted per category (see lib/card-history).
+    return buildDeck(uniqueItems);
   }, [roundSeed, selectedCategoryIds]);
 
   const [timeLeft, setTimeLeft] = useState<number>(totalTimeInSeconds);
@@ -473,6 +464,10 @@ export default function GameScreen() {
 
     recordedFinishedRoundSeedRef.current = roundSeed;
 
+    if (currentItem) {
+      markCardSeen(currentItem);
+    }
+
     if (celebratedFinishedRoundSeedRef.current !== roundSeed) {
       celebratedFinishedRoundSeedRef.current = roundSeed;
       playRoundCompleteCelebration();
@@ -500,6 +495,7 @@ export default function GameScreen() {
       }, 1300);
     }
   }, [
+    currentItem,
     isFinished,
     isRoundActive,
     markPostRoundPaywallShown,
@@ -797,6 +793,10 @@ export default function GameScreen() {
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
 
+    if (currentItem) {
+      markCardSeen(currentItem);
+    }
+
     getPostHogClient().capture('word_passed', {
       word: itemName,
       category_ids: selectedCategoryIds,
@@ -821,6 +821,10 @@ export default function GameScreen() {
     }
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
+
+    if (currentItem) {
+      markCardSeen(currentItem);
+    }
 
     getPostHogClient().capture('word_guessed_correct', {
       word: itemName,
