@@ -71,8 +71,8 @@ type RevenueCatContextValue = {
   offerings: PurchasesOfferings | null;
   pass24hPriceString: string | null;
   openCustomerCenter: () => Promise<void>;
-  presentPaywall: () => Promise<PAYWALL_RESULT | null>;
-  presentPaywallIfNeeded: () => Promise<PAYWALL_RESULT | null>;
+  presentPaywall: (trigger?: PurchaseTrigger) => Promise<PAYWALL_RESULT | null>;
+  presentPaywallIfNeeded: (trigger?: PurchaseTrigger) => Promise<PAYWALL_RESULT | null>;
   purchaseConsumable: (trigger?: PurchaseTrigger) => Promise<PurchaseResult>;
   purchaseLifetime: (trigger?: PurchaseTrigger) => Promise<PurchaseResult>;
   refreshCustomerInfo: () => Promise<CustomerInfo | null>;
@@ -201,6 +201,83 @@ async function buildOfferingsDiagnosticMessage() {
   }
 }
 
+function getProductKey(storeProductId: string): PurchaseProductKey | 'unknown' {
+  if (storeProductId === revenueCatConfig.products.consumable.productId) {
+    return 'pass_24h';
+  }
+
+  if (storeProductId === revenueCatConfig.products.lifetime.productId) {
+    return 'lifetime';
+  }
+
+  return 'unknown';
+}
+
+/**
+ * The RevenueCat paywall UI buys on its own, so purchase_completed is derived from the
+ * transactions that appear in customer info between before and after it was shown.
+ */
+function trackNativePaywallPurchases(
+  result: PAYWALL_RESULT,
+  before: CustomerInfo | null,
+  after: CustomerInfo | null,
+  offerings: PurchasesOfferings | null,
+  trigger: PurchaseTrigger,
+  openedAt: number
+) {
+  if (result !== PAYWALL_RESULT.PURCHASED) {
+    return;
+  }
+
+  const knownTransactionIds = new Set(
+    before?.nonSubscriptionTransactions.map((transaction) => transaction.transactionIdentifier) ??
+      []
+  );
+  // The date check also guards against `before` being unavailable, when every past
+  // transaction would otherwise look new. A minute of slack covers clock skew.
+  const newTransactions =
+    after?.nonSubscriptionTransactions.filter(
+      (transaction) =>
+        !knownTransactionIds.has(transaction.transactionIdentifier) &&
+        !(Date.parse(transaction.purchaseDate) < openedAt - 60_000)
+    ) ?? [];
+
+  if (newTransactions.length === 0) {
+    // Purchased, but customer info didn't show which product: still count the conversion.
+    getPostHogClient().capture('purchase_completed', {
+      product_id: 'unknown',
+      store_product_id: null,
+      trigger,
+      paywall: 'revenuecat_native',
+      price: null,
+      currency: null,
+      price_string: null,
+      revenue: null,
+      transaction_id: null,
+    });
+    return;
+  }
+
+  for (const transaction of newTransactions) {
+    const storePackage = findPackageByProductId(offerings, {
+      packageId: '',
+      productId: transaction.productIdentifier,
+    });
+
+    getPostHogClient().capture('purchase_completed', {
+      product_id: getProductKey(transaction.productIdentifier),
+      store_product_id: transaction.productIdentifier,
+      trigger,
+      paywall: 'revenuecat_native',
+      price: storePackage?.product.price ?? null,
+      currency: storePackage?.product.currencyCode ?? null,
+      price_string: storePackage?.product.priceString ?? null,
+      revenue: storePackage?.product.price ?? null,
+      transaction_id: transaction.transactionIdentifier,
+    });
+  }
+}
+
 function findPackageByProductId(
   offerings: PurchasesOfferings | null,
   productConfig: {
@@ -310,9 +387,18 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
       });
       // Lets RevenueCat's PostHog integration attribute store revenue (purchases,
       // refunds) to the same PostHog person. Enable it in the RevenueCat dashboard.
-      void Purchases.setAttributes({
-        $posthogUserId: getPostHogClient().getDistinctId(),
-      }).catch((error) => {
+      // getDistinctId() returns '' until PostHog has loaded its storage, so wait for it.
+      void (async () => {
+        const posthog = getPostHogClient();
+        await posthog.ready();
+        const distinctId = posthog.getDistinctId();
+
+        if (!distinctId) {
+          return;
+        }
+
+        await Purchases.setAttributes({ $posthogUserId: distinctId });
+      })().catch((error) => {
         console.warn('[revenuecat] failed to set PostHog user id attribute', error);
       });
       setIsConfigured(true);
@@ -356,6 +442,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
         product_id: productKey,
         store_product_id: productConfig.productId,
         trigger,
+        paywall: 'custom',
         price: knownPackage?.product.price ?? null,
         currency: knownPackage?.product.currencyCode ?? null,
         price_string: knownPackage?.product.priceString ?? null,
@@ -517,15 +604,30 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
     }
   }, [isConfigured]);
 
-  const presentPaywall = useCallback(async () => {
+  const getCustomerInfoBeforePaywall = useCallback(async () => {
+    try {
+      return await Purchases.getCustomerInfo();
+    } catch {
+      return customerInfo;
+    }
+  }, [customerInfo]);
+
+  const presentPaywall = useCallback(async (trigger: PurchaseTrigger = 'unknown') => {
     if (isWeb() || !isConfigured) {
       return null;
     }
 
     try {
+      const openedAt = Date.now();
+      const before = await getCustomerInfoBeforePaywall();
       const result = await RevenueCatUI.presentPaywall({ displayCloseButton: true });
-      getPostHogClient().capture('revenuecat_paywall_closed', { result, conditional: false });
-      await refreshCustomerInfo();
+      getPostHogClient().capture('revenuecat_paywall_closed', {
+        result,
+        conditional: false,
+        trigger,
+      });
+      const after = await refreshCustomerInfo();
+      trackNativePaywallPurchases(result, before, after, offerings, trigger, openedAt);
 
       return result;
     } catch (error) {
@@ -538,20 +640,27 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
 
       return null;
     }
-  }, [isConfigured, refreshCustomerInfo]);
+  }, [getCustomerInfoBeforePaywall, isConfigured, offerings, refreshCustomerInfo]);
 
-  const presentPaywallIfNeeded = useCallback(async () => {
+  const presentPaywallIfNeeded = useCallback(async (trigger: PurchaseTrigger = 'unknown') => {
     if (isWeb() || !isConfigured) {
       return null;
     }
 
     try {
+      const openedAt = Date.now();
+      const before = await getCustomerInfoBeforePaywall();
       const result = await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: revenueCatConfig.entitlementId,
         displayCloseButton: true,
       });
-      getPostHogClient().capture('revenuecat_paywall_closed', { result, conditional: true });
-      await refreshCustomerInfo();
+      getPostHogClient().capture('revenuecat_paywall_closed', {
+        result,
+        conditional: true,
+        trigger,
+      });
+      const after = await refreshCustomerInfo();
+      trackNativePaywallPurchases(result, before, after, offerings, trigger, openedAt);
 
       return result;
     } catch (error) {
@@ -564,7 +673,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
 
       return null;
     }
-  }, [isConfigured, refreshCustomerInfo]);
+  }, [getCustomerInfoBeforePaywall, isConfigured, offerings, refreshCustomerInfo]);
 
   const openCustomerCenter = useCallback(async () => {
     if (isWeb() || !isConfigured) {
