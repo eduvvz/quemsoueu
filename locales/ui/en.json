@@ -127,6 +127,11 @@
       "managePurchases": "Manage",
       "mostPopular": "Most popular",
       "notNow": "Not now"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "message": "The game hit an unexpected error. We've been notified.",
+      "retry": "Try again"
     }
   }
 }

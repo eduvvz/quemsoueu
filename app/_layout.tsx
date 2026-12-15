@@ -8,9 +8,9 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PostHogProvider } from 'posthog-react-native';
+import { PostHogErrorBoundary, PostHogProvider } from 'posthog-react-native';
 
 import { initializeGoogleMobileAds } from '@/lib/admob';
 import { t } from '@/lib/i18n';
@@ -18,6 +18,22 @@ import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { RevenueCatProvider, useRevenueCat } from '@/lib/revenuecat';
 import { reportRoundKilledInBackground } from '@/lib/round-tracking';
+
+/** Shown when a render error escapes a screen. The boundary already sent the $exception. */
+function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.loadingScreen}>
+      <Text style={styles.loadingTitle}>{t('app.error.title')}</Text>
+      <Text style={styles.loadingCopy}>{t('app.error.message')}</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
+        <Text style={styles.retryLabel}>{t('app.error.retry')}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 function RevenueCatEntitlementBridge() {
   const { customerInfo, hasLifetimeAccess, lastPass24hPurchaseAt } = useRevenueCat();
@@ -59,6 +75,7 @@ export default function RootLayout() {
   const params = useGlobalSearchParams();
   const previousPathname = useRef<string | undefined>(undefined);
   const [isBootstrapReady, setIsBootstrapReady] = useState(Platform.OS !== 'ios');
+  const [errorBoundaryKey, setErrorBoundaryKey] = useState(0);
 
   useEffect(() => {
     let isCancelled = false;
@@ -153,25 +170,30 @@ export default function RootLayout() {
           captureTouches: true,
           propsToCapture: ['testID'],
         }}>
-        <BottomSheetModalProvider>
-          <RevenueCatProvider>
-            <MonetizationProvider>
-              <RevenueCatEntitlementBridge />
-              <Stack>
-                <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="categories"
-                  options={{
-                    headerShown: false,
-                    title: t('app.navigation.categories'),
-                  }}
-                />
-                <Stack.Screen name="game" options={{ headerShown: false }} />
-              </Stack>
-              <StatusBar style="light" />
-            </MonetizationProvider>
-          </RevenueCatProvider>
-        </BottomSheetModalProvider>
+        {/* A new key remounts the boundary and the app below it, clearing the error. */}
+        <PostHogErrorBoundary
+          key={errorBoundaryKey}
+          fallback={<ErrorFallback onRetry={() => setErrorBoundaryKey((key) => key + 1)} />}>
+          <BottomSheetModalProvider>
+            <RevenueCatProvider>
+              <MonetizationProvider>
+                <RevenueCatEntitlementBridge />
+                <Stack>
+                  <Stack.Screen name="index" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="categories"
+                    options={{
+                      headerShown: false,
+                      title: t('app.navigation.categories'),
+                    }}
+                  />
+                  <Stack.Screen name="game" options={{ headerShown: false }} />
+                </Stack>
+                <StatusBar style="light" />
+              </MonetizationProvider>
+            </RevenueCatProvider>
+          </BottomSheetModalProvider>
+        </PostHogErrorBoundary>
       </PostHogProvider>
     </GestureHandlerRootView>
   );
@@ -199,5 +221,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 12,
+    borderRadius: 999,
+    backgroundColor: '#FDD400',
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+  },
+  retryButtonPressed: {
+    opacity: 0.8,
+  },
+  retryLabel: {
+    color: '#111827',
+    fontSize: 16,
+    fontWeight: '900',
   },
 });

@@ -59,6 +59,18 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 
 Funil de compra: `paywall_viewed` → `paywall_purchase_tapped` → `purchase_completed` / `purchase_failed`, quebrado por `trigger`.
 
+## Erros (Error tracking)
+
+| Fonte | O que vira `$exception` |
+|---|---|
+| Autocapture (`lib/posthog.ts`) | Exceções JS não tratadas (`$exception_level: fatal` quando derrubam o app) e promises rejeitadas sem `catch` |
+| `PostHogErrorBoundary` (`app/_layout.tsx`) | Erro de render em qualquer tela. Mostra a tela "Algo deu errado" com "Tentar de novo", que remonta o app |
+
+- O autocapture só funciona com **Exception autocapture** ligado nas configurações de Error tracking do projeto: a config remota desliga os handlers do SDK quando está `false`. O error boundary captura de qualquer jeito.
+- `console.error` não é capturado (ruído de bibliotecas). Erros tratados no app (compra, anúncios) já viram eventos próprios, como `purchase_failed`.
+- Sem source maps, a stack trace aparece com o bundle Hermes minificado. O upload de source maps é um passo de build separado.
+- Crashes nativos (iOS/Android) não são capturados nesta versão do SDK.
+
 ## Feature flags e experimentos
 
 `monetization-interruptions` (payload com as regras de interrupção) é lido com `getFeatureFlagPayload`, que não envia exposição. Por isso `reportInterruptionsExposure()` (`lib/monetization.tsx`) chama `getFeatureFlag` sempre que um jogador não premium passa por uma decisão de interrupção: o SDK envia `$feature_flag_called` uma vez por valor por sessão, e um experimento nessa flag conta a exposição certa.

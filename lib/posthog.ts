@@ -38,6 +38,16 @@ export function getPostHogClient() {
       requestTimeout: 10000,
       fetchRetryCount: 3,
       fetchRetryDelay: 3000,
+      // Also needs "Exception autocapture" on in the project's Error tracking settings:
+      // the SDK turns these handlers off when remote config says autocaptureExceptions: false.
+      errorTracking: {
+        autocapture: {
+          uncaughtExceptions: true,
+          unhandledRejections: true,
+          // Libraries log noise to console.error; handled errors are tracked explicitly.
+          console: false,
+        },
+      },
       // Needs the native posthog-react-native-session-replay module, so it only
       // takes effect in a native build (dev client / EAS), not Expo Go or an OTA update.
       enableSessionReplay: true,

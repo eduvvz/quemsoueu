@@ -127,6 +127,11 @@
       "managePurchases": "Gerenciar",
       "mostPopular": "Mais popular",
       "notNow": "Agora não"
+    },
+    "error": {
+      "title": "Algo deu errado",
+      "message": "O jogo encontrou um erro inesperado. Já fomos avisados.",
+      "retry": "Tentar de novo"
     }
   }
 }
