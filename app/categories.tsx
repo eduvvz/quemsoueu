@@ -44,6 +44,7 @@ export default function CategoriesScreen() {
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [paywallCategory, setPaywallCategory] = useState<Category | null>(null);
   const [isRewardedAdLoading, setIsRewardedAdLoading] = useState(false);
+  const [rewardedAdError, setRewardedAdError] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const {
     adCooldownRemainingMs,
@@ -75,6 +76,7 @@ export default function CategoriesScreen() {
 
   function openPaywall(category: Category | null, trigger: 'home' | 'locked_category') {
     setPaywallCategory(category);
+    setRewardedAdError(null);
     setIsPaywallOpen(true);
     trackMonetizationEvent('paywall_viewed', {
       trigger,
@@ -115,9 +117,13 @@ export default function CategoriesScreen() {
     }
 
     setIsRewardedAdLoading(true);
-    const didEarnReward = await showRewardedAdForPremiumSession();
+    setRewardedAdError(null);
+    const rewardedAdResult = await showRewardedAdForPremiumSession();
 
-    if (!didEarnReward) {
+    if (rewardedAdResult !== 'rewarded') {
+      if (rewardedAdResult === 'load_timeout' || rewardedAdResult === 'load_failed') {
+        setRewardedAdError(t('app.premium.adLoadFailed'));
+      }
       setIsRewardedAdLoading(false);
       return;
     }
@@ -349,6 +355,7 @@ export default function CategoriesScreen() {
         adCooldownRemainingMs={adCooldownRemainingMs}
         canWatchAd={canWatchRewardedAd()}
         isRewardedAdLoading={isRewardedAdLoading}
+        rewardedAdError={rewardedAdError}
         isPurchaseLoading={isPurchaseLoading}
         lifetimePrice={lifetimePriceString ?? undefined}
         pass24hPrice={pass24hPriceString ?? undefined}
