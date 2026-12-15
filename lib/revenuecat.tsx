@@ -10,6 +10,8 @@ import Purchases, {
 } from 'react-native-purchases';
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
+import { getPostHogClient } from '@/lib/posthog';
+
 const extra = Constants.expoConfig?.extra ?? {};
 
 export const revenueCatConfig = {
@@ -36,6 +38,28 @@ type PurchaseResult = {
   success: boolean;
 };
 
+/** App-level product name used in analytics, independent of store product ids. */
+export type PurchaseProductKey = 'pass_24h' | 'lifetime';
+
+/** Where the purchase started (paywall trigger), for funnel breakdowns. */
+export type PurchaseTrigger = 'home' | 'locked_category' | 'post_round' | 'unknown';
+
+function getPurchaseErrorDetails(error: unknown) {
+  if (typeof error !== 'object' || error === null) {
+    return { errorCode: 'unknown', errorMessage: String(error), userCancelled: false };
+  }
+
+  const userCancelled = 'userCancelled' in error && error.userCancelled === true;
+  const errorCode =
+    'code' in error && error.code !== undefined && error.code !== null
+      ? String(error.code)
+      : 'unknown';
+  const errorMessage =
+    'message' in error && typeof error.message === 'string' ? error.message : 'unknown error';
+
+  return { errorCode, errorMessage, userCancelled };
+}
+
 type RevenueCatContextValue = {
   customerInfo: CustomerInfo | null;
   errorMessage: string | null;
@@ -49,8 +73,8 @@ type RevenueCatContextValue = {
   openCustomerCenter: () => Promise<void>;
   presentPaywall: () => Promise<PAYWALL_RESULT | null>;
   presentPaywallIfNeeded: () => Promise<PAYWALL_RESULT | null>;
-  purchaseConsumable: () => Promise<PurchaseResult>;
-  purchaseLifetime: () => Promise<PurchaseResult>;
+  purchaseConsumable: (trigger?: PurchaseTrigger) => Promise<PurchaseResult>;
+  purchaseLifetime: (trigger?: PurchaseTrigger) => Promise<PurchaseResult>;
   refreshCustomerInfo: () => Promise<CustomerInfo | null>;
   restorePurchases: () => Promise<CustomerInfo | null>;
 };
@@ -284,6 +308,13 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
         apiKey: revenueCatConfig.apiKey,
         diagnosticsEnabled: true,
       });
+      // Lets RevenueCat's PostHog integration attribute store revenue (purchases,
+      // refunds) to the same PostHog person. Enable it in the RevenueCat dashboard.
+      void Purchases.setAttributes({
+        $posthogUserId: getPostHogClient().getDistinctId(),
+      }).catch((error) => {
+        console.warn('[revenuecat] failed to set PostHog user id attribute', error);
+      });
       setIsConfigured(true);
     } catch (error) {
       setIsConfigured(false);
@@ -315,8 +346,29 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
   }, [isConfigured, refreshCustomerInfo, refreshOfferings]);
 
   const purchasePackage = useCallback(
-    async (productConfig: { packageId: string; productId: string }) => {
+    async (
+      productConfig: { packageId: string; productId: string },
+      productKey: PurchaseProductKey,
+      trigger: PurchaseTrigger
+    ) => {
+      const knownPackage = findPackageByProductId(offerings, productConfig);
+      const baseProperties = {
+        product_id: productKey,
+        store_product_id: productConfig.productId,
+        trigger,
+        price: knownPackage?.product.price ?? null,
+        currency: knownPackage?.product.currencyCode ?? null,
+        price_string: knownPackage?.product.priceString ?? null,
+      };
+
+      getPostHogClient().capture('paywall_purchase_tapped', baseProperties);
+
       if (isWeb() || !isConfigured) {
+        getPostHogClient().capture('purchase_failed', {
+          ...baseProperties,
+          error_code: 'store_not_configured',
+          user_cancelled: false,
+        });
         return { customerInfo: null, success: false };
       }
 
@@ -365,9 +417,28 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
         const result = await Purchases.purchasePackage(packageToPurchase);
         setCustomerInfo(result.customerInfo);
 
+        // Real store price and currency (not the BRL fallback in monetizationConfig).
+        getPostHogClient().capture('purchase_completed', {
+          ...baseProperties,
+          price: packageToPurchase.product.price,
+          currency: packageToPurchase.product.currencyCode,
+          price_string: packageToPurchase.product.priceString,
+          revenue: packageToPurchase.product.price,
+          transaction_id: result.transaction?.transactionIdentifier ?? null,
+        });
+
         return { customerInfo: result.customerInfo, success: true };
       } catch (error) {
         const message = getErrorMessage(error);
+        const { errorCode, errorMessage: rawErrorMessage, userCancelled } =
+          getPurchaseErrorDetails(error);
+
+        getPostHogClient().capture('purchase_failed', {
+          ...baseProperties,
+          error_code: errorCode,
+          error_message: rawErrorMessage,
+          user_cancelled: userCancelled,
+        });
 
         if (message) {
           setErrorMessage(message);
@@ -382,12 +453,15 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
     [isConfigured, offerings, refreshOfferings]
   );
 
-  const purchaseConsumable = useCallback(async () => {
-    return purchasePackage(revenueCatConfig.products.consumable);
-  }, [purchasePackage]);
+  const purchaseConsumable = useCallback(
+    async (trigger: PurchaseTrigger = 'unknown') => {
+      return purchasePackage(revenueCatConfig.products.consumable, 'pass_24h', trigger);
+    },
+    [purchasePackage]
+  );
 
-  const purchaseLifetime = useCallback(async () => {
-    const result = await purchasePackage(revenueCatConfig.products.lifetime);
+  const purchaseLifetime = useCallback(async (trigger: PurchaseTrigger = 'unknown') => {
+    const result = await purchasePackage(revenueCatConfig.products.lifetime, 'lifetime', trigger);
 
     if (result.success && !hasLifetimeProductAccess(result.customerInfo)) {
       setErrorMessage(
@@ -409,13 +483,28 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
     setIsLoading(true);
     setErrorMessage(null);
 
+    getPostHogClient().capture('restore_purchases_tapped');
+
     try {
       const nextCustomerInfo = await Purchases.restorePurchases();
       setCustomerInfo(nextCustomerInfo);
+      getPostHogClient().capture('restore_purchases_completed', {
+        has_lifetime_access: hasLifetimeProductAccess(nextCustomerInfo),
+        restored_pass_24h: nextCustomerInfo.nonSubscriptionTransactions.some(
+          (transaction) =>
+            transaction.productIdentifier === revenueCatConfig.products.consumable.productId
+        ),
+      });
 
       return nextCustomerInfo;
     } catch (error) {
       const message = getErrorMessage(error);
+      const { errorCode, userCancelled } = getPurchaseErrorDetails(error);
+
+      getPostHogClient().capture('restore_purchases_failed', {
+        error_code: errorCode,
+        user_cancelled: userCancelled,
+      });
 
       if (message) {
         setErrorMessage(message);
@@ -435,6 +524,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
 
     try {
       const result = await RevenueCatUI.presentPaywall({ displayCloseButton: true });
+      getPostHogClient().capture('revenuecat_paywall_closed', { result, conditional: false });
       await refreshCustomerInfo();
 
       return result;
@@ -460,6 +550,7 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
         requiredEntitlementIdentifier: revenueCatConfig.entitlementId,
         displayCloseButton: true,
       });
+      getPostHogClient().capture('revenuecat_paywall_closed', { result, conditional: true });
       await refreshCustomerInfo();
 
       return result;

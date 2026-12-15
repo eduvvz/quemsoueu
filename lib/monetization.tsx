@@ -99,6 +99,8 @@ export type MonetizationEventName =
   | "lifetime_clicked"
   | "purchase_completed";
 
+export type PremiumType = "lifetime" | "pass_24h" | "none";
+
 type UnlockState = "free" | "ad_session" | "pass_24h" | "lifetime" | "locked";
 
 type AdSessionUnlock = {
@@ -114,6 +116,7 @@ type MonetizationContextValue = {
   isPremiumUser: boolean;
   lifetimeUnlocked: boolean;
   passExpiresAt: number | null;
+  premiumType: PremiumType;
   rewardedAdsWatched: number;
   roundsPlayed: number;
   trackMonetizationEvent: (
@@ -135,7 +138,6 @@ type MonetizationContextValue = {
   shouldShowPaywall: (trigger: PaywallTrigger) => boolean;
   watchAdToUnlockSession: (categoryId: string) => boolean;
   unlock24hPass: () => void;
-  unlockLifetime: () => void;
   setLifetimeEntitlementActive: (active: boolean) => void;
   syncPass24hPurchaseFromStore: (purchasedAt: number | null) => void;
 };
@@ -250,12 +252,22 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
     return () => clearTimeout(timer);
   }, [hasActivePass, passExpiresAt]);
 
+  const premiumType: PremiumType = lifetimeUnlocked
+    ? "lifetime"
+    : hasActivePass
+      ? "pass_24h"
+      : "none";
+
+  // Super properties: every event says whether the player was premium at the time.
+  // The person properties ($set) are written by RevenueCatEntitlementBridge once the
+  // store state is known, so a lifetime buyer isn't flagged "none" on every launch.
   useEffect(() => {
     void getPostHogClient().register({
       has_active_pass: hasActivePass,
       is_premium: isPremiumUser,
+      premium_type: premiumType,
     });
-  }, [hasActivePass, isPremiumUser]);
+  }, [hasActivePass, isPremiumUser, premiumType]);
 
   const value = useMemo<MonetizationContextValue>(
     () => ({
@@ -265,6 +277,7 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
       isPremiumUser,
       lifetimeUnlocked,
       passExpiresAt,
+      premiumType,
       rewardedAdsWatched,
       roundsPlayed,
       trackMonetizationEvent: (eventName, payload = {}) => {
@@ -405,20 +418,9 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
 
         return true;
       },
+      // purchase_completed (with the real store price) is tracked in lib/revenuecat.
       unlock24hPass: () => {
         setPassExpiresAt(now() + monetizationConfig.pass.durationMs);
-        getPostHogClient().capture("pass_24h_purchase_initiated", {
-          price: monetizationConfig.pricing.pass24h,
-          currency: monetizationConfig.pricing.currency,
-        });
-        getPostHogClient().capture("purchase_completed", { product_id: "pass_24h" });
-      },
-      unlockLifetime: () => {
-        getPostHogClient().capture("lifetime_purchase_initiated", {
-          price: monetizationConfig.pricing.lifetime,
-          currency: monetizationConfig.pricing.currency,
-        });
-        getPostHogClient().capture("purchase_completed", { product_id: "lifetime" });
       },
       setLifetimeEntitlementActive: (active) => {
         setLifetimeUnlocked(active);
@@ -449,6 +451,7 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
       lifetimeUnlocked,
       passExpiresAt,
       postRoundPaywallsThisSession,
+      premiumType,
       rewardedAdsWatched,
       roundsPlayed,
       roundsPlayedAtLastInterstitial,

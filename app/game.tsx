@@ -27,6 +27,12 @@ import { getCategoryItems } from '@/lib/category-items';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
 import { isTutorialDone, markTutorialDone } from '@/lib/onboarding';
+import {
+  clearBackgroundRoundSnapshot,
+  nextRoundIndexInSession,
+  RoundSnapshot,
+  saveBackgroundRoundSnapshot,
+} from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
 
@@ -58,6 +64,12 @@ type FeedbackTone = 'pass' | 'correct' | null;
 type DevicePosture = 'portrait' | 'landscape' | 'unknown';
 type TimeMode = keyof typeof TIME_MODES;
 type RoundEndAction = 'restart' | 'new_match';
+// How the player got into the round, for round_started / game_completed.
+type RoundSource = 'categories' | 'quick_start' | 'new_match' | 'restart';
+type ActiveRound = {
+  index: number;
+  source: RoundSource;
+};
 
 type ConfettiParticle = {
   color: string;
@@ -123,6 +135,10 @@ function getHorizontalTilt(
     default:
       return x;
   }
+}
+
+function toRoundSource(value: string | undefined): RoundSource {
+  return value === 'quick_start' || value === 'new_match' ? value : 'categories';
 }
 
 function isTimeMode(value: string | undefined): value is TimeMode {
@@ -233,7 +249,11 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const screenWidth = Dimensions.get('window').width;
   const screenHeight = Dimensions.get('window').height;
-  const params = useLocalSearchParams<{ categories?: string; autostart?: string }>();
+  const params = useLocalSearchParams<{
+    categories?: string;
+    autostart?: string;
+    source?: string;
+  }>();
   const {
     adCooldownRemainingMs,
     canWatchRewardedAd,
@@ -387,6 +407,12 @@ export default function GameScreen() {
   const handleCorrectRef = useRef<() => void>(() => {});
   const startRoundRef = useRef<(timeMode: TimeMode) => void>(() => {});
   const didAutostartRef = useRef(false);
+  // Round analytics: exactly one round_started, then game_completed or round_abandoned.
+  const roundSourceRef = useRef<RoundSource>(toRoundSource(params.source));
+  const pendingRoundStartRef = useRef(false);
+  const activeRoundRef = useRef<ActiveRound | null>(null);
+  const roundStatsRef = useRef<RoundSnapshot>({});
+  const wasRoundPausedRef = useRef(false);
 
   // "Play now" on the home screen skips the time-mode picker.
   useEffect(() => {
@@ -398,6 +424,102 @@ export default function GameScreen() {
     startRoundRef.current(params.autostart);
   }, [params.autostart]);
 
+  if (activeRoundRef.current) {
+    roundStatsRef.current = {
+      time_mode: selectedTimeMode,
+      category_ids: selectedCategoryIds,
+      category_count: selectedCategoryIds.length,
+      score,
+      passes,
+      cards_answered: score + passes,
+      seconds_played: TIME_MODES[selectedTimeMode] - timeLeft,
+      round_index_in_session: activeRoundRef.current.index,
+      source: activeRoundRef.current.source,
+    };
+  }
+
+  // round_started fires when cards are actually on screen: after the 3-2-1 countdown,
+  // in landscape, never for the practice round.
+  useEffect(() => {
+    if (
+      !pendingRoundStartRef.current ||
+      !isRoundActive ||
+      isFinished ||
+      isResumeCountingDown ||
+      isOrientationBlocked ||
+      isAppPaused ||
+      isPracticeRound ||
+      isFirstRunIntroVisible
+    ) {
+      return;
+    }
+
+    pendingRoundStartRef.current = false;
+    wasRoundPausedRef.current = false;
+    const index = nextRoundIndexInSession();
+    activeRoundRef.current = { index, source: roundSourceRef.current };
+    roundStatsRef.current = {
+      time_mode: selectedTimeMode,
+      category_ids: selectedCategoryIds,
+      category_count: selectedCategoryIds.length,
+      score: 0,
+      passes: 0,
+      cards_answered: 0,
+      seconds_played: 0,
+      round_index_in_session: index,
+      source: roundSourceRef.current,
+    };
+    getPostHogClient().capture('round_started', {
+      time_mode: selectedTimeMode,
+      category_ids: selectedCategoryIds,
+      category_count: selectedCategoryIds.length,
+      round_index_in_session: index,
+      source: roundSourceRef.current,
+      rounds_played_total: roundsPlayed,
+    });
+  }, [
+    isAppPaused,
+    isFinished,
+    isFirstRunIntroVisible,
+    isOrientationBlocked,
+    isPracticeRound,
+    isResumeCountingDown,
+    isRoundActive,
+    roundsPlayed,
+    selectedCategoryIds,
+    selectedTimeMode,
+  ]);
+
+  // round_paused: why rounds stall (phone turned upright, app left).
+  useEffect(() => {
+    const isPaused = Boolean(activeRoundRef.current) && (isOrientationBlocked || isAppPaused);
+
+    if (isPaused && !wasRoundPausedRef.current) {
+      getPostHogClient().capture('round_paused', {
+        ...roundStatsRef.current,
+        reason: isAppPaused ? 'app_background' : 'orientation',
+      });
+    }
+
+    wasRoundPausedRef.current = isPaused;
+  }, [isAppPaused, isOrientationBlocked]);
+
+  // Leaving the game screen (back gesture) in the middle of a round.
+  useEffect(() => {
+    return () => {
+      if (!activeRoundRef.current || isFinishedRef.current) {
+        return;
+      }
+
+      getPostHogClient().capture('round_abandoned', {
+        ...roundStatsRef.current,
+        reason: 'left_game',
+      });
+      activeRoundRef.current = null;
+      clearBackgroundRoundSnapshot();
+    };
+  }, []);
+
   // Nobody touches the screen while the phone is on the forehead, so the OS auto-lock
   // (30s by default on iOS) would end every round. Released when leaving this screen.
   useKeepAwake('game-screen');
@@ -405,6 +527,14 @@ export default function GameScreen() {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       setIsAppActive(nextState === 'active');
+
+      // If the OS kills the app while it's in the background, the next launch reports
+      // the round as abandoned from this snapshot (lib/round-tracking).
+      if (nextState === 'background' && activeRoundRef.current && !isFinishedRef.current) {
+        saveBackgroundRoundSnapshot(roundStatsRef.current);
+      } else if (nextState === 'active') {
+        clearBackgroundRoundSnapshot();
+      }
     });
 
     return () => {
@@ -508,12 +638,21 @@ export default function GameScreen() {
     }
 
     const completedRounds = markRoundCompleted(selectedCategoryIds);
+    const activeRound = activeRoundRef.current;
+    activeRoundRef.current = null;
+    clearBackgroundRoundSnapshot();
     getPostHogClient().capture('game_completed', {
       score,
       passes,
+      cards_answered: score + passes,
       time_mode: selectedTimeMode,
       category_ids: selectedCategoryIds,
       category_count: selectedCategoryIds.length,
+      round_index_in_session: activeRound?.index ?? null,
+      source: activeRound?.source ?? null,
+      rounds_played_total: completedRounds,
+      $set: { rounds_played_total: completedRounds },
+      $set_once: { first_round_completed_at: new Date().toISOString() },
     });
 
     if (!didInterruptThisBreakRef.current && shouldShowPostRoundPaywall(completedRounds)) {
@@ -848,7 +987,10 @@ export default function GameScreen() {
 
       getPostHogClient().capture('word_passed', {
         word: itemName,
+        item_id: currentItem?.id ?? null,
+        category_id: currentItem?.categoryId ?? null,
         category_ids: selectedCategoryIds,
+        round_index_in_session: activeRoundRef.current?.index ?? null,
       });
     }
     animateFeedback('pass', () => {
@@ -879,7 +1021,10 @@ export default function GameScreen() {
 
       getPostHogClient().capture('word_guessed_correct', {
         word: itemName,
+        item_id: currentItem?.id ?? null,
+        category_id: currentItem?.categoryId ?? null,
         category_ids: selectedCategoryIds,
+        round_index_in_session: activeRoundRef.current?.index ?? null,
       });
     }
     animateFeedback('correct', () => {
@@ -975,6 +1120,7 @@ export default function GameScreen() {
 
     resetRound(timeMode);
     beginRoundWithCountdown();
+    pendingRoundStartRef.current = true;
     showQuickHintIfLearning();
   }
 
@@ -995,6 +1141,7 @@ export default function GameScreen() {
     setIsPracticeRound(false);
     resetRound();
     beginRoundWithCountdown();
+    pendingRoundStartRef.current = true;
     showTutorial();
   }
 
@@ -1024,6 +1171,8 @@ export default function GameScreen() {
   function performRestart() {
     resetRound();
     beginRoundWithCountdown();
+    roundSourceRef.current = 'restart';
+    pendingRoundStartRef.current = true;
     showQuickHintIfLearning();
   }
 
@@ -1093,7 +1242,7 @@ export default function GameScreen() {
   }
 
   async function handleUnlock24hPass() {
-    const result = await purchaseConsumable();
+    const result = await purchaseConsumable('post_round');
 
     if (result.success) {
       unlock24hPass();
@@ -1102,7 +1251,7 @@ export default function GameScreen() {
   }
 
   async function handleUnlockLifetime() {
-    const result = await purchaseLifetime();
+    const result = await purchaseLifetime('post_round');
 
     if (result.success) {
       closePostRoundPaywall();
@@ -1559,6 +1708,7 @@ export default function GameScreen() {
         )}
       </View>
       <PremiumOfferModal
+        trigger="post_round"
         visible={isPostRoundPaywallOpen}
         adCooldownRemainingMs={adCooldownRemainingMs}
         canWatchAd={canWatchRewardedAd()}

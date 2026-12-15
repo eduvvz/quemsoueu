@@ -84,7 +84,7 @@ export default function HomeScreen() {
   }
 
   async function handleUnlock24hPass() {
-    const result = await purchaseConsumable();
+    const result = await purchaseConsumable('home');
 
     if (result.success) {
       unlock24hPass();
@@ -93,7 +93,7 @@ export default function HomeScreen() {
   }
 
   async function handleUnlockLifetime() {
-    const result = await purchaseLifetime();
+    const result = await purchaseLifetime('home');
 
     if (result.success) {
       setIsPremiumOpen(false);
@@ -166,12 +166,14 @@ export default function HomeScreen() {
                 category_ids: QUICK_START_CATEGORY_IDS,
                 category_count: QUICK_START_CATEGORY_IDS.length,
                 quick_start: true,
+                source: 'quick_start',
               });
               router.push({
                 pathname: '/game',
                 params: {
                   categories: QUICK_START_CATEGORY_IDS.join(','),
                   autostart: 'normal',
+                  source: 'quick_start',
                 },
               });
             }}
@@ -189,6 +191,7 @@ export default function HomeScreen() {
       </ScrollView>
 
       <PremiumOfferModal
+        trigger="home"
         visible={isPremiumOpen}
         adCooldownRemainingMs={adCooldownRemainingMs}
         canWatchAd={canWatchRewardedAd()}
