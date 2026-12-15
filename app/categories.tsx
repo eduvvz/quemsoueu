@@ -14,7 +14,7 @@ import {
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
-import { useRevenueCat } from '@/lib/revenuecat';
+import { PurchaseTrigger, useRevenueCat } from '@/lib/revenuecat';
 
 
 const categoryMarks: Record<string, string> = {
@@ -41,6 +41,7 @@ export default function CategoriesScreen() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [paywallCategory, setPaywallCategory] = useState<Category | null>(null);
+  const [paywallTrigger, setPaywallTrigger] = useState<PurchaseTrigger>('home');
   const [isRewardedAdLoading, setIsRewardedAdLoading] = useState(false);
   const [rewardedAdError, setRewardedAdError] = useState<string | null>(null);
   const [isLockedNoticeVisible, setIsLockedNoticeVisible] = useState(false);
@@ -72,11 +73,12 @@ export default function CategoriesScreen() {
 
   function openPaywall(category: Category | null, trigger: 'home' | 'locked_category') {
     setPaywallCategory(category);
+    setPaywallTrigger(trigger);
     setRewardedAdError(null);
     setIsPaywallOpen(true);
     trackMonetizationEvent('paywall_viewed', {
       trigger,
-      categoryId: category?.id ?? null,
+      category_id: category?.id ?? null,
     });
   }
 
@@ -103,7 +105,8 @@ export default function CategoriesScreen() {
     getPostHogClient().capture('category_toggled', {
       category_id: category.id,
       action: willSelect ? 'selected' : 'deselected',
-      is_premium: category.isPremium,
+      // is_premium is reserved for the player's status (super property).
+      is_premium_catalog: category.isPremium,
       requires_unlock: requiresUnlock,
       is_free_today: isCategoryFreeToday(category),
     });
@@ -151,7 +154,7 @@ export default function CategoriesScreen() {
   }
 
   async function handleUnlock24hPass() {
-    const result = await purchaseConsumable();
+    const result = await purchaseConsumable(paywallTrigger);
 
     if (!result.success) {
       return;
@@ -169,7 +172,7 @@ export default function CategoriesScreen() {
   }
 
   async function handleUnlockLifetime() {
-    const result = await purchaseLifetime();
+    const result = await purchaseLifetime(paywallTrigger);
 
     if (!result.success) {
       return;
@@ -361,14 +364,17 @@ export default function CategoriesScreen() {
         <Pressable
           disabled={!isAdvanceEnabled}
           onPress={() => {
+            const source = shouldBackToHome ? 'new_match' : 'categories';
             getPostHogClient().capture('game_started', {
               category_ids: selectedIds,
               category_count: selectedIds.length,
+              source,
             });
             router.push({
               pathname: '/game',
               params: {
                 categories: selectedIds.join(','),
+                source,
               },
             });
           }}
@@ -383,6 +389,7 @@ export default function CategoriesScreen() {
         </Pressable>
       </View>
       <PremiumOfferModal
+        trigger={paywallTrigger}
         visible={isPaywallOpen}
         categoryName={paywallCategory ? t(paywallCategory.nameKey) : undefined}
         adCooldownRemainingMs={adCooldownRemainingMs}

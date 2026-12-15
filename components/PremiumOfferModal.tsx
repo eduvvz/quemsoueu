@@ -9,11 +9,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/lib/i18n';
-import { monetizationConfig } from '@/lib/monetization';
+import { monetizationConfig, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
+import type { PurchaseTrigger } from '@/lib/revenuecat';
 
 type PremiumOfferModalProps = {
   visible: boolean;
+  trigger?: PurchaseTrigger;
   categoryName?: string;
   adCooldownRemainingMs: number;
   canWatchAd: boolean;
@@ -46,6 +48,7 @@ function formatCooldown(totalMs: number) {
 
 export function PremiumOfferModal({
   visible,
+  trigger = 'unknown',
   categoryName,
   adCooldownRemainingMs,
   canWatchAd,
@@ -67,9 +70,14 @@ export function PremiumOfferModal({
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ['72%', '92%'], []);
   const isCategoryUnlock = Boolean(categoryName);
+  const { isPremiumUser } = useMonetization();
+  const isPremiumUserRef = useRef(isPremiumUser);
+  const wasPremiumWhenOpenedRef = useRef(isPremiumUser);
+  isPremiumUserRef.current = isPremiumUser;
 
   useEffect(() => {
     if (visible) {
+      wasPremiumWhenOpenedRef.current = isPremiumUserRef.current;
       bottomSheetRef.current?.present();
       return;
     }
@@ -119,7 +127,13 @@ export function PremiumOfferModal({
       handleIndicatorStyle={styles.handle}
       enablePanDownToClose
       onDismiss={() => {
-        getPostHogClient().capture('paywall_dismissed', { has_category: isCategoryUnlock });
+        // The sheet also closes after a successful purchase: became_premium tells a
+        // conversion apart from a real dismissal.
+        getPostHogClient().capture('paywall_dismissed', {
+          has_category: isCategoryUnlock,
+          trigger,
+          became_premium: isPremiumUserRef.current && !wasPremiumWhenOpenedRef.current,
+        });
         onClose();
       }}>
       <BottomSheetScrollView

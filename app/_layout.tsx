@@ -17,10 +17,18 @@ import { t } from '@/lib/i18n';
 import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { RevenueCatProvider, useRevenueCat } from '@/lib/revenuecat';
+import { reportRoundKilledInBackground } from '@/lib/round-tracking';
 
 function RevenueCatEntitlementBridge() {
-  const { hasLifetimeAccess, lastPass24hPurchaseAt } = useRevenueCat();
-  const { setLifetimeEntitlementActive, syncPass24hPurchaseFromStore } = useMonetization();
+  const { customerInfo, hasLifetimeAccess, lastPass24hPurchaseAt } = useRevenueCat();
+  const {
+    hasActivePass,
+    isPremiumUser,
+    premiumType,
+    setLifetimeEntitlementActive,
+    syncPass24hPurchaseFromStore,
+  } = useMonetization();
+  const isStoreStateKnown = customerInfo !== null;
 
   useEffect(() => {
     setLifetimeEntitlementActive(hasLifetimeAccess);
@@ -29,6 +37,19 @@ function RevenueCatEntitlementBridge() {
   useEffect(() => {
     syncPass24hPurchaseFromStore(lastPass24hPurchaseAt);
   }, [lastPass24hPurchaseAt, syncPass24hPurchaseFromStore]);
+
+  // Person properties, so premium players can be filtered in PostHog.
+  useEffect(() => {
+    if (!isStoreStateKnown) {
+      return;
+    }
+
+    getPostHogClient().setPersonProperties({
+      is_premium: isPremiumUser,
+      premium_type: premiumType,
+      has_active_pass: hasActivePass,
+    });
+  }, [hasActivePass, isPremiumUser, isStoreStateKnown, premiumType]);
 
   return null;
 }
@@ -91,6 +112,12 @@ export default function RootLayout() {
       isCancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (isBootstrapReady) {
+      reportRoundKilledInBackground();
+    }
+  }, [isBootstrapReady]);
 
   useEffect(() => {
     if (!isBootstrapReady) {
