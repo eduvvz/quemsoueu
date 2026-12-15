@@ -73,11 +73,14 @@ export function PremiumOfferModal({
   const { isPremiumUser } = useMonetization();
   const isPremiumUserRef = useRef(isPremiumUser);
   const wasPremiumWhenOpenedRef = useRef(isPremiumUser);
+  // Free path the player took instead of buying (the sheet closes for these too).
+  const alternativeRef = useRef<'watch_ad' | 'revenuecat_paywall' | null>(null);
   isPremiumUserRef.current = isPremiumUser;
 
   useEffect(() => {
     if (visible) {
       wasPremiumWhenOpenedRef.current = isPremiumUserRef.current;
+      alternativeRef.current = null;
       bottomSheetRef.current?.present();
       return;
     }
@@ -129,11 +132,25 @@ export function PremiumOfferModal({
       onDismiss={() => {
         // The sheet also closes after a successful purchase: became_premium tells a
         // conversion apart from a real dismissal.
+        const becamePremium = isPremiumUserRef.current && !wasPremiumWhenOpenedRef.current;
+        const alternative = alternativeRef.current;
+
         getPostHogClient().capture('paywall_dismissed', {
           has_category: isCategoryUnlock,
           trigger,
-          became_premium: isPremiumUserRef.current && !wasPremiumWhenOpenedRef.current,
+          became_premium: becamePremium,
+          alternative,
         });
+
+        // Closed without buying or taking another path: triggers the "why not now?"
+        // survey (survey event triggers can't filter on properties in PostHog's API).
+        if (!becamePremium && !alternative) {
+          getPostHogClient().capture('paywall_declined', {
+            has_category: isCategoryUnlock,
+            trigger,
+          });
+        }
+
         onClose();
       }}>
       <BottomSheetScrollView
@@ -183,7 +200,10 @@ export function PremiumOfferModal({
         <View style={styles.options}>
           <Pressable
             disabled={isRewardedAdLoading || (isCategoryUnlock && !canWatchAd)}
-            onPress={onWatchAdToUnlockSession}
+            onPress={() => {
+              alternativeRef.current = 'watch_ad';
+              onWatchAdToUnlockSession();
+            }}
             style={({ pressed }) => [
               styles.option,
               styles.optionFree,
@@ -259,7 +279,10 @@ export function PremiumOfferModal({
           {onOpenRevenueCatPaywall ? (
             <Pressable
               disabled={isPurchaseLoading}
-              onPress={onOpenRevenueCatPaywall}
+              onPress={() => {
+                alternativeRef.current = 'revenuecat_paywall';
+                onOpenRevenueCatPaywall();
+              }}
               style={({ pressed }) => [
                 styles.utilityButton,
                 pressed && styles.pressed,
