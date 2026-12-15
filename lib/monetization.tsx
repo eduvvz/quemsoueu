@@ -19,9 +19,20 @@ export const monetizationConfig = {
     maxFreeCategories: 3,
     sessionRoundsPerAd: 5,
     rewardedAdCooldownMs: 3 * 60 * 1000,
-    interstitialFrequency: 2,
-    minRoundsBeforePaywall: 3,
     adsBeforePaywall: 2,
+  },
+  // Between-round interruptions (interstitial / post-round paywall). Defaults can be
+  // overridden without a new build through the JSON payload of the PostHog feature
+  // flag `interruptionsFlagKey`.
+  interruptions: {
+    // Completed rounds (persisted, across launches) before any interruption.
+    minRoundsBeforeInterruptions: 3,
+    // Completed rounds since the last interstitial before the next one.
+    interstitialEveryRounds: 2,
+    // Minimum time between two interstitials, persisted across launches.
+    interstitialMinIntervalMs: 3 * 60 * 1000,
+    // Post-round paywalls per app session (process lifetime).
+    postRoundPaywallsPerSession: 1,
   },
   pricing: {
     pass24h: 9.9,
@@ -32,6 +43,51 @@ export const monetizationConfig = {
     durationMs: 24 * 60 * 60 * 1000,
   },
 } as const;
+
+export const interruptionsFlagKey = "monetization-interruptions";
+
+type InterruptionRules = {
+  minRoundsBeforeInterruptions: number;
+  interstitialEveryRounds: number;
+  interstitialMinIntervalMs: number;
+  postRoundPaywallsPerSession: number;
+};
+
+const defaultInterruptionRules: InterruptionRules = {
+  ...monetizationConfig.interruptions,
+};
+
+function readInterruptionRules(payload: unknown): InterruptionRules {
+  if (typeof payload !== "object" || payload === null) {
+    return defaultInterruptionRules;
+  }
+
+  const overrides = payload as Record<string, unknown>;
+  const pick = (key: keyof InterruptionRules) => {
+    const value = overrides[key];
+
+    return typeof value === "number" && Number.isFinite(value) && value >= 0
+      ? value
+      : defaultInterruptionRules[key];
+  };
+
+  return {
+    minRoundsBeforeInterruptions: pick("minRoundsBeforeInterruptions"),
+    interstitialEveryRounds: Math.max(1, pick("interstitialEveryRounds")),
+    interstitialMinIntervalMs: pick("interstitialMinIntervalMs"),
+    postRoundPaywallsPerSession: pick("postRoundPaywallsPerSession"),
+  };
+}
+
+function getRemoteInterruptionRules() {
+  try {
+    return readInterruptionRules(
+      getPostHogClient().getFeatureFlagPayload(interruptionsFlagKey),
+    );
+  } catch {
+    return defaultInterruptionRules;
+  }
+}
 
 export type MonetizationEventName =
   | "ad_watched"
@@ -71,8 +127,12 @@ type MonetizationContextValue = {
     requiresUnlock: boolean,
   ) => UnlockState;
   isCategoryUnlocked: (categoryId: string, requiresUnlock: boolean) => boolean;
-  markRoundCompleted: (categoryIds: string[]) => void;
+  /** Records a finished round and returns the new total of completed rounds. */
+  markRoundCompleted: (categoryIds: string[]) => number;
+  markInterstitialShown: () => void;
+  markPostRoundPaywallShown: () => void;
   shouldShowInterstitialAd: () => boolean;
+  shouldShowPostRoundPaywall: (completedRounds: number) => boolean;
   shouldShowPaywall: (trigger: PaywallTrigger) => boolean;
   watchAdToUnlockSession: (categoryId: string) => boolean;
   unlock24hPass: () => void;
@@ -116,6 +176,17 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
     initialState.rewardedAdsWatched,
   );
   const [roundsPlayed, setRoundsPlayed] = useState(initialState.roundsPlayed);
+  const [lastInterstitialAt, setLastInterstitialAt] = useState<number | null>(
+    initialState.lastInterstitialAt,
+  );
+  const [roundsPlayedAtLastInterstitial, setRoundsPlayedAtLastInterstitial] =
+    useState(initialState.roundsPlayedAtLastInterstitial);
+  // Lives as long as the app process, so "Nova partida" doesn't reset it.
+  const [postRoundPaywallsThisSession, setPostRoundPaywallsThisSession] =
+    useState(0);
+  const [interruptionRules, setInterruptionRules] = useState(
+    getRemoteInterruptionRules,
+  );
   const [cooldownTick, setCooldownTick] = useState(0);
 
   const hasActivePass = isTimestampActive(passExpiresAt);
@@ -141,19 +212,29 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
   }, [adCooldownRemainingMs]);
 
   useEffect(() => {
+    return getPostHogClient().onFeatureFlags(() => {
+      setInterruptionRules(getRemoteInterruptionRules());
+    });
+  }, []);
+
+  useEffect(() => {
     saveMonetizationState({
       passExpiresAt,
       lastRewardedAdAt,
       adSessionUnlocks,
       rewardedAdsWatched,
       roundsPlayed,
+      lastInterstitialAt,
+      roundsPlayedAtLastInterstitial,
     });
   }, [
     adSessionUnlocks,
+    lastInterstitialAt,
     lastRewardedAdAt,
     passExpiresAt,
     rewardedAdsWatched,
     roundsPlayed,
+    roundsPlayedAtLastInterstitial,
   ]);
 
   // Re-render when the pass runs out so it expires on its own, even offline.
@@ -241,14 +322,43 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
 
           return next;
         });
+
+        return roundsPlayed + 1;
+      },
+      markInterstitialShown: () => {
+        setLastInterstitialAt(now());
+        setRoundsPlayedAtLastInterstitial(roundsPlayed);
+      },
+      markPostRoundPaywallShown: () => {
+        setPostRoundPaywallsThisSession((current) => current + 1);
       },
       shouldShowInterstitialAd: () => {
-        if (isPremiumUser || roundsPlayed <= 0) {
+        if (
+          isPremiumUser ||
+          roundsPlayed < interruptionRules.minRoundsBeforeInterruptions
+        ) {
+          return false;
+        }
+
+        if (
+          roundsPlayed - roundsPlayedAtLastInterstitial <
+          interruptionRules.interstitialEveryRounds
+        ) {
           return false;
         }
 
         return (
-          roundsPlayed % monetizationConfig.free.interstitialFrequency === 0
+          lastInterstitialAt === null ||
+          now() - lastInterstitialAt >=
+            interruptionRules.interstitialMinIntervalMs
+        );
+      },
+      shouldShowPostRoundPaywall: (completedRounds) => {
+        return (
+          !isPremiumUser &&
+          completedRounds >= interruptionRules.minRoundsBeforeInterruptions &&
+          postRoundPaywallsThisSession <
+            interruptionRules.postRoundPaywallsPerSession
         );
       },
       shouldShowPaywall: (trigger) => {
@@ -266,9 +376,9 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
 
         if (trigger === "post_round") {
           return (
-            roundsPlayed + 1 >=
-              monetizationConfig.free.minRoundsBeforePaywall ||
-            rewardedAdsWatched >= monetizationConfig.free.adsBeforePaywall
+            roundsPlayed >= interruptionRules.minRoundsBeforeInterruptions &&
+            postRoundPaywallsThisSession <
+              interruptionRules.postRoundPaywallsPerSession
           );
         }
 
@@ -334,11 +444,15 @@ export function MonetizationProvider({ children }: PropsWithChildren) {
       adCooldownRemainingMs,
       adSessionUnlocks,
       hasActivePass,
+      interruptionRules,
       isPremiumUser,
+      lastInterstitialAt,
       lifetimeUnlocked,
       passExpiresAt,
+      postRoundPaywallsThisSession,
       rewardedAdsWatched,
       roundsPlayed,
+      roundsPlayedAtLastInterstitial,
     ],
   );
 

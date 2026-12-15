@@ -49,7 +49,7 @@ type FeedbackTone = 'pass' | 'correct' | null;
 
 type DevicePosture = 'portrait' | 'landscape' | 'unknown';
 type TimeMode = keyof typeof TIME_MODES;
-type PendingRoundAction = 'restart' | 'new_match';
+type RoundEndAction = 'restart' | 'new_match';
 
 type ConfettiParticle = {
   color: string;
@@ -232,10 +232,12 @@ export default function GameScreen() {
   const {
     adCooldownRemainingMs,
     canWatchRewardedAd,
+    markInterstitialShown,
+    markPostRoundPaywallShown,
     markRoundCompleted,
     roundsPlayed,
     shouldShowInterstitialAd,
-    shouldShowPaywall,
+    shouldShowPostRoundPaywall,
     trackMonetizationEvent,
     unlock24hPass,
   } = useMonetization();
@@ -316,9 +318,10 @@ export default function GameScreen() {
   const postureCandidateSinceRef = useRef(0);
   const recordedFinishedRoundSeedRef = useRef<number | null>(null);
   const celebratedFinishedRoundSeedRef = useRef<number | null>(null);
-  const didShowPostRoundPaywallRef = useRef(false);
+  // At most one interruption (post-round paywall or interstitial) per between-rounds
+  // break: that's when the group passes the phone along.
+  const didInterruptThisBreakRef = useRef(false);
   const postRoundPaywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRoundActionAfterPaywallRef = useRef<PendingRoundAction | null>(null);
   const wasPausedDuringRoundRef = useRef(false);
 
   const hasItems = items.length > 0;
@@ -475,7 +478,7 @@ export default function GameScreen() {
       playRoundCompleteCelebration();
     }
 
-    markRoundCompleted(selectedCategoryIds);
+    const completedRounds = markRoundCompleted(selectedCategoryIds);
     getPostHogClient().capture('game_completed', {
       score,
       passes,
@@ -484,17 +487,22 @@ export default function GameScreen() {
       category_count: selectedCategoryIds.length,
     });
 
-    if (!didShowPostRoundPaywallRef.current && shouldShowPaywall('post_round')) {
-      didShowPostRoundPaywallRef.current = true;
-      trackMonetizationEvent('paywall_viewed', { trigger: 'post_round' });
+    if (!didInterruptThisBreakRef.current && shouldShowPostRoundPaywall(completedRounds)) {
+      didInterruptThisBreakRef.current = true;
       postRoundPaywallTimerRef.current = setTimeout(() => {
         postRoundPaywallTimerRef.current = null;
+        markPostRoundPaywallShown();
+        trackMonetizationEvent('paywall_viewed', {
+          trigger: 'post_round',
+          rounds_played: completedRounds,
+        });
         setIsPostRoundPaywallOpen(true);
       }, 1300);
     }
   }, [
     isFinished,
     isRoundActive,
+    markPostRoundPaywallShown,
     markRoundCompleted,
     passes,
     playRoundCompleteCelebration,
@@ -502,7 +510,7 @@ export default function GameScreen() {
     score,
     selectedCategoryIds,
     selectedTimeMode,
-    shouldShowPaywall,
+    shouldShowPostRoundPaywall,
     trackMonetizationEvent,
   ]);
 
@@ -883,7 +891,7 @@ export default function GameScreen() {
     wasPausedDuringRoundRef.current = false;
     recordedFinishedRoundSeedRef.current = null;
     celebratedFinishedRoundSeedRef.current = null;
-    pendingRoundActionAfterPaywallRef.current = null;
+    didInterruptThisBreakRef.current = false;
     setRoundSeed((current) => current + 1);
   }
 
@@ -925,31 +933,17 @@ export default function GameScreen() {
     });
   }
 
-  function runPendingRoundActionAfterPaywall() {
-    const pendingAction = pendingRoundActionAfterPaywallRef.current;
-    pendingRoundActionAfterPaywallRef.current = null;
+  function closePostRoundPaywall() {
+    setIsPostRoundPaywallOpen(false);
+  }
 
-    if (pendingAction === 'restart') {
-      performRestart();
+  async function maybeShowInterstitialBeforeNextAction(action: RoundEndAction) {
+    // Never stack an interstitial on top of the post-round paywall in the same break.
+    if (didInterruptThisBreakRef.current || !shouldShowInterstitialAd()) {
       return;
     }
 
-    if (pendingAction === 'new_match') {
-      performNewMatch();
-    }
-  }
-
-  function closePostRoundPaywall() {
-    setIsPostRoundPaywallOpen(false);
-    runPendingRoundActionAfterPaywall();
-  }
-
-  async function maybeShowInterstitialBeforeNextAction(action: PendingRoundAction) {
-    if (!shouldShowInterstitialAd()) {
-      return false;
-    }
-
-    clearPostRoundPaywallTimer();
+    didInterruptThisBreakRef.current = true;
     setIsBetweenRoundsAdLoading(true);
 
     try {
@@ -965,17 +959,8 @@ export default function GameScreen() {
       });
 
       if (didShowAd) {
-        pendingRoundActionAfterPaywallRef.current = action;
-        trackMonetizationEvent('paywall_viewed', {
-          trigger: 'post_round',
-          source: 'interstitial_closed',
-          action,
-        });
-        setIsPostRoundPaywallOpen(true);
-        return true;
+        markInterstitialShown();
       }
-
-      return false;
     } finally {
       setIsBetweenRoundsAdLoading(false);
     }
@@ -986,11 +971,8 @@ export default function GameScreen() {
       return;
     }
 
-    const didDeferAction = await maybeShowInterstitialBeforeNextAction('restart');
-
-    if (!didDeferAction) {
-      performRestart();
-    }
+    await maybeShowInterstitialBeforeNextAction('restart');
+    performRestart();
   }
 
   async function handleNewMatch() {
@@ -998,11 +980,8 @@ export default function GameScreen() {
       return;
     }
 
-    const didDeferAction = await maybeShowInterstitialBeforeNextAction('new_match');
-
-    if (!didDeferAction) {
-      performNewMatch();
-    }
+    await maybeShowInterstitialBeforeNextAction('new_match');
+    performNewMatch();
   }
 
   function handleContinueAfterOffer() {
