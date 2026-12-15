@@ -38,6 +38,16 @@ export function getPostHogClient() {
       requestTimeout: 10000,
       fetchRetryCount: 3,
       fetchRetryDelay: 3000,
+      // Needs the native posthog-react-native-session-replay module, so it only
+      // takes effect in a native build (dev client / EAS), not Expo Go or an OTA update.
+      enableSessionReplay: true,
+      sessionReplayConfig: {
+        maskAllTextInputs: true,
+        // Card art is public game content; masking it would leave the replays unreadable.
+        maskAllImages: false,
+        captureLog: true,
+        captureNetworkTelemetry: true,
+      },
     });
 
     posthogClient.debug(__DEV__);
