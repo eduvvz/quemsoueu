@@ -12,6 +12,8 @@ export type PersistedMonetizationState = {
   adSessionUnlocks: PersistedAdSessionUnlocks;
   rewardedAdsWatched: number;
   roundsPlayed: number;
+  lastInterstitialAt: number | null;
+  roundsPlayedAtLastInterstitial: number;
 };
 
 export const emptyMonetizationState: PersistedMonetizationState = {
@@ -20,6 +22,8 @@ export const emptyMonetizationState: PersistedMonetizationState = {
   adSessionUnlocks: {},
   rewardedAdsWatched: 0,
   roundsPlayed: 0,
+  lastInterstitialAt: null,
+  roundsPlayedAtLastInterstitial: 0,
 };
 
 function getStorageFile() {
@@ -85,6 +89,8 @@ export function loadMonetizationState(): PersistedMonetizationState {
       adSessionUnlocks: toAdSessionUnlocks(data.adSessionUnlocks),
       rewardedAdsWatched: toCount(data.rewardedAdsWatched),
       roundsPlayed: toCount(data.roundsPlayed),
+      lastInterstitialAt: toTimestamp(data.lastInterstitialAt),
+      roundsPlayedAtLastInterstitial: toCount(data.roundsPlayedAtLastInterstitial),
     };
   } catch (error) {
     console.warn('[monetization] failed to load saved state', error);
