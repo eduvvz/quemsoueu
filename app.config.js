@@ -33,6 +33,8 @@ export default {
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
+        // Declared by expo-sensors for Pedometer, which the app doesn't use.
+        'android.permission.ACTIVITY_RECOGNITION',
       ],
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
