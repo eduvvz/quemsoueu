@@ -123,6 +123,10 @@ function getHorizontalTilt(
   y: number,
   orientation: ScreenOrientation.Orientation
 ) {
+  // No Android special case on purpose: Android's accelerometer reports gravity with the
+  // opposite sign of iOS, but it also labels the same landscape pose with the opposite side
+  // (display ROTATION_90 -> LANDSCAPE_RIGHT, where iOS says LeftLandscape). In landscape,
+  // the only posture that triggers tilts, the two flips cancel out.
   switch (orientation) {
     case ScreenOrientation.Orientation.PORTRAIT_UP:
       return x;
@@ -543,7 +547,14 @@ export default function GameScreen() {
   }, []);
 
   useEffect(() => {
-    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT);
+    // On Android, DEFAULT honors the system auto-rotate toggle: with it off the screen never
+    // turns, DeviceMotion (which reads the display rotation there) never reports landscape,
+    // and the round can't start. ALL maps to FULL_SENSOR, which rotates regardless.
+    void ScreenOrientation.lockAsync(
+      Platform.OS === 'android'
+        ? ScreenOrientation.OrientationLock.ALL
+        : ScreenOrientation.OrientationLock.DEFAULT
+    );
     void ScreenOrientation.getOrientationAsync().then((orientation) => {
       orientationRef.current = orientation;
     });

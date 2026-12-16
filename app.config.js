@@ -22,10 +22,18 @@ export default {
       },
     },
     android: {
+      package: 'com.eduvvz.quemsoueu',
       adaptiveIcon: {
         backgroundColor: '#FDD400',
-        foregroundImage: './assets/icon.png',
+        foregroundImage: './assets/images/android-icon-foreground.png',
       },
+      // Expo adds these by default; the app only writes to its own sandbox and draws
+      // no overlays, and Play Console flags them for review.
+      blockedPermissions: [
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+      ],
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
     },
@@ -67,12 +75,11 @@ export default {
       [
         'expo-localization',
         {
+          // No Android list: the plugin writes it both to locales_config.xml (BCP 47, "en-US")
+          // and to resourceConfigurations (AAPT, "en-rUS"), so region tags break the build,
+          // and language-only tags would strip the localized app_name resources.
           supportedLocales: {
             ios: [
-              'en-US', 'pt-BR', 'es-MX', 'en-IN', 'es-ES', 'fr-FR',
-              'de-DE', 'en-GB', 'it-IT', 'pt-PT', 'nl-NL', 'sv-SE', 'ja-JP', 'ko-KR',
-            ],
-            android: [
               'en-US', 'pt-BR', 'es-MX', 'en-IN', 'es-ES', 'fr-FR',
               'de-DE', 'en-GB', 'it-IT', 'pt-PT', 'nl-NL', 'sv-SE', 'ja-JP', 'ko-KR',
             ],
@@ -118,6 +125,9 @@ export default {
       revenueCatConsumableProductId: env('REVENUECAT_CONSUMABLE_PRODUCT_ID'),
       revenueCatLifetimePackageId: env('REVENUECAT_LIFETIME_PACKAGE_ID'),
       revenueCatLifetimeProductId: env('REVENUECAT_LIFETIME_PRODUCT_ID'),
+      // Google Play product ids must be lowercase, so Android has its own.
+      revenueCatAndroidConsumableProductId: env('REVENUECAT_ANDROID_CONSUMABLE_PRODUCT_ID'),
+      revenueCatAndroidLifetimeProductId: env('REVENUECAT_ANDROID_LIFETIME_PRODUCT_ID'),
     },
   },
 };
