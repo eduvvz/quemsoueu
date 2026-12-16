@@ -14,6 +14,16 @@ import { getPostHogClient } from '@/lib/posthog';
 
 const extra = Constants.expoConfig?.extra ?? {};
 
+/**
+ * Store product ids differ per platform: Google Play only accepts lowercase ids, so the
+ * App Store ids (e.g. "Lifetime") can't be reused there. Falls back to the shared id.
+ */
+function getStoreProductId(androidProductId: unknown, sharedProductId: unknown) {
+  const productId = Platform.OS === 'android' ? androidProductId ?? sharedProductId : sharedProductId;
+
+  return (productId as string | undefined) ?? '';
+}
+
 export const revenueCatConfig = {
   apiKey: Platform.select<string | undefined>({
     android: extra.revenueCatAndroidApiKey as string | undefined,
@@ -24,11 +34,17 @@ export const revenueCatConfig = {
   products: {
     consumable: {
       packageId: (extra.revenueCatConsumablePackageId as string | undefined) ?? '',
-      productId: (extra.revenueCatConsumableProductId as string | undefined) ?? '',
+      productId: getStoreProductId(
+        extra.revenueCatAndroidConsumableProductId,
+        extra.revenueCatConsumableProductId
+      ),
     },
     lifetime: {
       packageId: (extra.revenueCatLifetimePackageId as string | undefined) ?? '',
-      productId: (extra.revenueCatLifetimeProductId as string | undefined) ?? '',
+      productId: getStoreProductId(
+        extra.revenueCatAndroidLifetimeProductId,
+        extra.revenueCatLifetimeProductId
+      ),
     },
   },
 } as const;
@@ -167,6 +183,9 @@ async function buildOfferingsDiagnosticMessage() {
     );
     const storefrontCode =
       storefront?.countryCode ?? 'unknown storefront';
+    const isAndroid = Platform.OS === 'android';
+    const storeName = isAndroid ? 'Google Play' : 'App Store';
+    const storeConsole = isAndroid ? 'Google Play Console' : 'App Store Connect';
 
     console.warn('[revenuecat] offerings diagnostic', {
       configuredOfferingId: revenueCatConfig.offeringId,
@@ -178,21 +197,23 @@ async function buildOfferingsDiagnosticMessage() {
 
     if (resolvedProductIds.length === 0) {
       return (
-        `StoreKit did not return any App Store products for "${productIds.join(', ')}" ` +
-        `(${storefrontCode}). Check App Store Connect agreements, region availability, ` +
-        'and wait for product propagation in TestFlight.'
+        `${storeName} did not return any products for "${productIds.join(', ')}" ` +
+        `(${storefrontCode}). Check ${storeConsole} agreements, region availability, ` +
+        (isAndroid
+          ? 'and that the app was installed from a Play testing track.'
+          : 'and wait for product propagation in TestFlight.')
       );
     }
 
     if (missingProductIds.length > 0) {
       return (
-        `StoreKit only returned "${resolvedProductIds.join(', ')}". Missing "${missingProductIds.join(', ')}" ` +
-        `for ${storefrontCode}. Check product availability and identifiers in App Store Connect.`
+        `${storeName} only returned "${resolvedProductIds.join(', ')}". Missing "${missingProductIds.join(', ')}" ` +
+        `for ${storefrontCode}. Check product availability and identifiers in ${storeConsole}.`
       );
     }
 
     return (
-      `App Store products loaded (${resolvedProductIds.join(', ')}), but RevenueCat offering "${revenueCatConfig.offeringId}" ` +
+      `${storeName} products loaded (${resolvedProductIds.join(', ')}), but RevenueCat offering "${revenueCatConfig.offeringId}" ` +
       'still failed. Check the current offering packages and app assignment in RevenueCat.'
     );
   } catch (diagnosticError) {

@@ -42,3 +42,6 @@ app-example
 /ios
 /android
 .env
+
+# Google Play service account key (used by eas submit)
+google-play-service-account.json
