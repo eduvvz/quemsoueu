@@ -74,6 +74,15 @@ describe('duração da rodada', () => {
     expect(load().loadRoundMode()).toBe('party');
   });
 
+  test('a partida nasce com a duração pedida no link', () => {
+    const { roundModeFromParam } = load();
+
+    expect(roundModeFromParam('party')).toBe('party');
+    expect(roundModeFromParam('quick')).toBe('quick');
+    expect(roundModeFromParam(undefined)).toBe('normal');
+    expect(roundModeFromParam('turbo')).toBe('normal');
+  });
+
   test('rota da partida', () => {
     expect(load().buildGameRoute(['food', 'animals'], 'party', 'mix')).toEqual({
       pathname: '/game',

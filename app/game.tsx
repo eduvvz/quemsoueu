@@ -47,8 +47,8 @@ import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
 import {
-  isRoundMode,
   ROUND_MODE_SECONDS,
+  roundModeFromParam,
   type RoundMode,
   type StartSource,
 } from '@/lib/round-mode';
@@ -218,7 +218,11 @@ export default function GameScreen() {
   const [isPostRoundPaywallOpen, setIsPostRoundPaywallOpen] = useState(false);
   const [isConfettiVisible, setIsConfettiVisible] = useState(false);
   const [isBetweenRoundsAdLoading, setIsBetweenRoundsAdLoading] = useState(false);
-  const [selectedTimeMode, setSelectedTimeMode] = useState<RoundMode>('normal');
+  // Starts with the requested length: the idle-reset effect below runs in the same commit
+  // as the autostart and would otherwise put the default 90 s back.
+  const [selectedTimeMode, setSelectedTimeMode] = useState<RoundMode>(() =>
+    roundModeFromParam(params.autostart)
+  );
   const [isRoundActive, setIsRoundActive] = useState(false);
   const [isTutorialVisible, setIsTutorialVisible] = useState(false);
   const [isFirstRunIntroVisible, setIsFirstRunIntroVisible] = useState(false);
@@ -369,7 +373,7 @@ export default function GameScreen() {
     }
 
     didAutostartRef.current = true;
-    startRoundRef.current(isRoundMode(params.autostart) ? params.autostart : 'normal');
+    startRoundRef.current(roundModeFromParam(params.autostart));
   }, [params.autostart]);
 
   if (activeRoundRef.current) {

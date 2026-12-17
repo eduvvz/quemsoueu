@@ -23,6 +23,11 @@ export function isRoundMode(value: unknown): value is RoundMode {
   return typeof value === 'string' && value in ROUND_MODE_SECONDS;
 }
 
+/** Round length requested by the game's `autostart` param; 90 s when absent or unknown. */
+export function roundModeFromParam(value: unknown): RoundMode {
+  return isRoundMode(value) ? value : DEFAULT_ROUND_MODE;
+}
+
 /** The pace chip cycles 60 → 90 → 120 → 60 seconds. */
 export function nextRoundMode(mode: RoundMode): RoundMode {
   return ROUND_MODE_CYCLE[(ROUND_MODE_CYCLE.indexOf(mode) + 1) % ROUND_MODE_CYCLE.length];
