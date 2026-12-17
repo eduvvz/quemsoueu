@@ -63,6 +63,14 @@
     "party_mode": {
       "name": "Party Mode",
       "description": "A random mix of famous people, objects, places, food, animals, brands, and concepts."
+    },
+    "american_personalities": {
+      "name": "American Personalities",
+      "description": "Icons of US history, film, TV, music, literature, and business."
+    },
+    "christmas": {
+      "name": "Christmas",
+      "description": "Santa, reindeer, decorations, treats, movies, and holiday traditions."
     }
   }
 }

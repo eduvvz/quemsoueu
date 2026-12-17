@@ -150,6 +150,16 @@
     "order": 15
   },
   {
+    "id": "american_personalities",
+    "nameKey": "categories.american_personalities.name",
+    "descriptionKey": "categories.american_personalities.description",
+    "itemsFile": "items/american_personalities.json",
+    "icon": "landmark",
+    "emoji": "🇺🇸",
+    "isPremium": true,
+    "order": 16
+  },
+  {
     "id": "brazilian_personalities",
     "nameKey": "categories.brazilian_personalities.name",
     "descriptionKey": "categories.brazilian_personalities.description",
@@ -157,6 +167,16 @@
     "icon": "flag",
     "emoji": "🇧🇷",
     "isPremium": true,
-    "order": 16
+    "order": 17
+  },
+  {
+    "id": "christmas",
+    "nameKey": "categories.christmas.name",
+    "descriptionKey": "categories.christmas.description",
+    "itemsFile": "items/christmas.json",
+    "icon": "gift",
+    "emoji": "🎄",
+    "isPremium": false,
+    "order": 18
   }
 ]

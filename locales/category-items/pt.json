@@ -4739,6 +4739,410 @@
         "name": "Ariano Suassuna",
         "description": "Escritor e dramaturgo autor de Auto da Compadecida."
       }
+    },
+    "american_personalities": {
+      "american_personalities_1": {
+        "name": "George Washington",
+        "description": "Primeiro presidente dos Estados Unidos."
+      },
+      "american_personalities_2": {
+        "name": "Abraham Lincoln",
+        "description": "Presidente que aboliu a escravidão nos EUA."
+      },
+      "american_personalities_3": {
+        "name": "Benjamin Franklin",
+        "description": "Inventor do para-raios e um dos fundadores dos EUA."
+      },
+      "american_personalities_4": {
+        "name": "John F. Kennedy",
+        "description": "Presidente americano dos anos 1960, conhecido como JFK."
+      },
+      "american_personalities_5": {
+        "name": "Theodore Roosevelt",
+        "description": "Presidente que deu nome ao ursinho de pelúcia Teddy."
+      },
+      "american_personalities_6": {
+        "name": "Martin Luther King Jr.",
+        "description": "Líder dos direitos civis do discurso \"Eu tenho um sonho\"."
+      },
+      "american_personalities_7": {
+        "name": "Rosa Parks",
+        "description": "Ativista que se recusou a ceder o lugar no ônibus."
+      },
+      "american_personalities_8": {
+        "name": "Harriet Tubman",
+        "description": "Heroína que ajudou escravizados a fugir para a liberdade."
+      },
+      "american_personalities_9": {
+        "name": "Neil Armstrong",
+        "description": "Primeiro ser humano a pisar na Lua."
+      },
+      "american_personalities_10": {
+        "name": "Amelia Earhart",
+        "description": "Aviadora pioneira que cruzou o Atlântico sozinha."
+      },
+      "american_personalities_11": {
+        "name": "Irmãos Wright",
+        "description": "Dupla americana pioneira da aviação."
+      },
+      "american_personalities_12": {
+        "name": "Thomas Edison",
+        "description": "Inventor famoso pela lâmpada elétrica."
+      },
+      "american_personalities_13": {
+        "name": "Henry Ford",
+        "description": "Fundador de montadora e pioneiro da linha de produção."
+      },
+      "american_personalities_14": {
+        "name": "Walt Disney",
+        "description": "Criador do Mickey Mouse e de parques temáticos."
+      },
+      "american_personalities_15": {
+        "name": "Steve Jobs",
+        "description": "Cofundador da Apple e criador do iPhone."
+      },
+      "american_personalities_16": {
+        "name": "Bill Gates",
+        "description": "Cofundador da Microsoft e filantropo."
+      },
+      "american_personalities_17": {
+        "name": "Mark Zuckerberg",
+        "description": "Criador do Facebook."
+      },
+      "american_personalities_18": {
+        "name": "Jeff Bezos",
+        "description": "Fundador da Amazon."
+      },
+      "american_personalities_19": {
+        "name": "Oprah Winfrey",
+        "description": "Apresentadora de talk show e empresária de mídia."
+      },
+      "american_personalities_20": {
+        "name": "Ellen DeGeneres",
+        "description": "Comediante e apresentadora de talk show."
+      },
+      "american_personalities_21": {
+        "name": "Jimmy Fallon",
+        "description": "Apresentador de talk show noturno."
+      },
+      "american_personalities_22": {
+        "name": "Kim Kardashian",
+        "description": "Empresária e estrela de reality show."
+      },
+      "american_personalities_23": {
+        "name": "Paris Hilton",
+        "description": "Herdeira de rede de hotéis e socialite."
+      },
+      "american_personalities_24": {
+        "name": "MrBeast",
+        "description": "Youtuber famoso por desafios e prêmios gigantes."
+      },
+      "american_personalities_25": {
+        "name": "Marilyn Monroe",
+        "description": "Atriz e ícone de Hollywood dos anos 1950."
+      },
+      "american_personalities_26": {
+        "name": "James Dean",
+        "description": "Ator símbolo da rebeldia juvenil dos anos 1950."
+      },
+      "american_personalities_27": {
+        "name": "Marlon Brando",
+        "description": "Ator que viveu o chefão Vito Corleone."
+      },
+      "american_personalities_28": {
+        "name": "Grace Kelly",
+        "description": "Atriz de Hollywood que virou princesa de Mônaco."
+      },
+      "american_personalities_29": {
+        "name": "Judy Garland",
+        "description": "Atriz que viveu Dorothy em O Mágico de Oz."
+      },
+      "american_personalities_30": {
+        "name": "Clint Eastwood",
+        "description": "Astro de faroeste e diretor de cinema."
+      },
+      "american_personalities_31": {
+        "name": "Jack Nicholson",
+        "description": "Ator de O Iluminado e vencedor de três Oscars."
+      },
+      "american_personalities_32": {
+        "name": "Whoopi Goldberg",
+        "description": "Atriz de Mudança de Hábito e Ghost."
+      },
+      "american_personalities_33": {
+        "name": "Steven Spielberg",
+        "description": "Diretor de E.T. e Jurassic Park."
+      },
+      "american_personalities_34": {
+        "name": "Quentin Tarantino",
+        "description": "Diretor de Pulp Fiction e Kill Bill."
+      },
+      "american_personalities_35": {
+        "name": "Stan Lee",
+        "description": "Criador de super-heróis da Marvel."
+      },
+      "american_personalities_36": {
+        "name": "Jim Henson",
+        "description": "Criador dos Muppets e do Caco, o Sapo."
+      },
+      "american_personalities_37": {
+        "name": "Bob Ross",
+        "description": "Pintor de TV famoso pelas \"arvorezinhas felizes\"."
+      },
+      "american_personalities_38": {
+        "name": "Andy Warhol",
+        "description": "Artista da pop art das latas de sopa."
+      },
+      "american_personalities_39": {
+        "name": "Mark Twain",
+        "description": "Escritor de As Aventuras de Tom Sawyer."
+      },
+      "american_personalities_40": {
+        "name": "Ernest Hemingway",
+        "description": "Escritor de O Velho e o Mar."
+      },
+      "american_personalities_41": {
+        "name": "Edgar Allan Poe",
+        "description": "Escritor de contos de terror e do poema O Corvo."
+      },
+      "american_personalities_42": {
+        "name": "Stephen King",
+        "description": "Mestre do terror, autor de It: A Coisa."
+      },
+      "american_personalities_43": {
+        "name": "Dr. Seuss",
+        "description": "Autor infantil de O Gato de Chapéu e do Grinch."
+      },
+      "american_personalities_44": {
+        "name": "Louis Armstrong",
+        "description": "Trompetista de jazz de What a Wonderful World."
+      },
+      "american_personalities_45": {
+        "name": "Johnny Cash",
+        "description": "Lenda da música country, o \"Homem de Preto\"."
+      },
+      "american_personalities_46": {
+        "name": "Bob Dylan",
+        "description": "Cantor e compositor que ganhou o Nobel de Literatura."
+      },
+      "american_personalities_47": {
+        "name": "Dolly Parton",
+        "description": "Rainha do country, cantora de Jolene."
+      },
+      "american_personalities_48": {
+        "name": "Jimi Hendrix",
+        "description": "Guitarrista lendário do rock dos anos 1960."
+      },
+      "american_personalities_49": {
+        "name": "Ray Charles",
+        "description": "Cantor e pianista cego, pai do soul."
+      },
+      "american_personalities_50": {
+        "name": "John Cena",
+        "description": "Lutador de luta livre e ator de comédias."
+      }
+    },
+    "christmas": {
+      "christmas_1": {
+        "name": "Papai Noel",
+        "description": "Bom velhinho de barba branca que entrega presentes."
+      },
+      "christmas_2": {
+        "name": "Mamãe Noel",
+        "description": "Esposa do bom velhinho no Polo Norte."
+      },
+      "christmas_3": {
+        "name": "Rena Rudolph",
+        "description": "Rena de nariz vermelho que guia o trenó."
+      },
+      "christmas_4": {
+        "name": "Rena",
+        "description": "Animal com chifres que puxa o trenó pelo céu."
+      },
+      "christmas_5": {
+        "name": "Duende de Natal",
+        "description": "Ajudante que fabrica brinquedos no Polo Norte."
+      },
+      "christmas_6": {
+        "name": "O Grinch",
+        "description": "Criatura verde e rabugenta que odeia o Natal."
+      },
+      "christmas_7": {
+        "name": "Ebenezer Scrooge",
+        "description": "Velho avarento visitado por três fantasmas."
+      },
+      "christmas_8": {
+        "name": "Jack Skellington",
+        "description": "Rei das Abóboras que tenta comandar o Natal."
+      },
+      "christmas_9": {
+        "name": "Esqueceram de Mim",
+        "description": "Filme do menino que fica sozinho em casa e enfrenta ladrões."
+      },
+      "christmas_10": {
+        "name": "Boneco de neve",
+        "description": "Figura de neve com nariz de cenoura."
+      },
+      "christmas_11": {
+        "name": "Árvore de Natal",
+        "description": "Pinheiro enfeitado com bolas e luzes."
+      },
+      "christmas_12": {
+        "name": "Presépio",
+        "description": "Cena do nascimento com manjedoura e animais."
+      },
+      "christmas_13": {
+        "name": "Menino Jesus",
+        "description": "Bebê cujo nascimento é celebrado no dia 25."
+      },
+      "christmas_14": {
+        "name": "Reis Magos",
+        "description": "Trio que seguiu uma estrela levando ouro, incenso e mirra."
+      },
+      "christmas_15": {
+        "name": "Estrela de Belém",
+        "description": "Astro que guiou os viajantes até a manjedoura."
+      },
+      "christmas_16": {
+        "name": "Anjo de Natal",
+        "description": "Ser celestial que enfeita o topo de árvores."
+      },
+      "christmas_17": {
+        "name": "Trenó",
+        "description": "Veículo voador puxado por renas."
+      },
+      "christmas_18": {
+        "name": "Meia de Natal",
+        "description": "Pendurada na lareira para receber presentes."
+      },
+      "christmas_19": {
+        "name": "Pisca-pisca",
+        "description": "Luzinhas coloridas que enfeitam casas e árvores."
+      },
+      "christmas_20": {
+        "name": "Bola de Natal",
+        "description": "Enfeite redondo e brilhante pendurado na árvore."
+      },
+      "christmas_21": {
+        "name": "Guirlanda",
+        "description": "Enfeite circular pendurado na porta."
+      },
+      "christmas_22": {
+        "name": "Visco",
+        "description": "Planta sob a qual os casais se beijam."
+      },
+      "christmas_23": {
+        "name": "Bengala doce",
+        "description": "Doce listrado de vermelho e branco em forma de gancho."
+      },
+      "christmas_24": {
+        "name": "Homem de gengibre",
+        "description": "Biscoito em forma de bonequinho."
+      },
+      "christmas_25": {
+        "name": "Casinha de gengibre",
+        "description": "Casinha de biscoito decorada com glacê e doces."
+      },
+      "christmas_26": {
+        "name": "Panetone",
+        "description": "Pão doce com frutas cristalizadas ou gotas de chocolate."
+      },
+      "christmas_27": {
+        "name": "Peru de Natal",
+        "description": "Ave assada que é o prato principal da ceia."
+      },
+      "christmas_28": {
+        "name": "Chocolate quente",
+        "description": "Bebida doce e quentinha para dias frios."
+      },
+      "christmas_29": {
+        "name": "Ceia de Natal",
+        "description": "Grande jantar em família na véspera do dia 25."
+      },
+      "christmas_30": {
+        "name": "Amigo secreto",
+        "description": "Brincadeira de sortear quem vai presentear quem."
+      },
+      "christmas_31": {
+        "name": "Presente",
+        "description": "Caixa embrulhada deixada embaixo da árvore."
+      },
+      "christmas_32": {
+        "name": "Papel de presente",
+        "description": "Papel colorido usado para embrulhar surpresas."
+      },
+      "christmas_33": {
+        "name": "Laço de fita",
+        "description": "Enfeite de fita que fecha o embrulho."
+      },
+      "christmas_34": {
+        "name": "Polo Norte",
+        "description": "Lugar gelado onde mora o bom velhinho."
+      },
+      "christmas_35": {
+        "name": "Fábrica de brinquedos",
+        "description": "Oficina onde os duendes montam os presentes."
+      },
+      "christmas_36": {
+        "name": "Lareira",
+        "description": "Lugar quentinho por onde o bom velhinho desce."
+      },
+      "christmas_37": {
+        "name": "Floco de neve",
+        "description": "Cristal de gelo único que cai do céu."
+      },
+      "christmas_38": {
+        "name": "Sino de Natal",
+        "description": "Objeto que toca \"blim-blom\" nas festas."
+      },
+      "christmas_39": {
+        "name": "Calendário do Advento",
+        "description": "Calendário com janelinhas para abrir até o dia 25."
+      },
+      "christmas_40": {
+        "name": "Noite Feliz",
+        "description": "Canção natalina tradicional e tranquila."
+      },
+      "christmas_41": {
+        "name": "Jingle Bells",
+        "description": "Música animada sobre andar de trenó."
+      },
+      "christmas_42": {
+        "name": "Quebra-Nozes",
+        "description": "Boneco soldado de madeira que abre nozes."
+      },
+      "christmas_43": {
+        "name": "Cartão de Natal",
+        "description": "Mensagem de boas festas enviada a amigos."
+      },
+      "christmas_44": {
+        "name": "Cartinha para o Papai Noel",
+        "description": "Pedido de presentes escrito pelas crianças."
+      },
+      "christmas_45": {
+        "name": "Gorro de Papai Noel",
+        "description": "Chapéu vermelho com pompom branco."
+      },
+      "christmas_46": {
+        "name": "Suéter de Natal",
+        "description": "Blusa de lã com estampa de renas e neve."
+      },
+      "christmas_47": {
+        "name": "Guerra de bolas de neve",
+        "description": "Brincadeira de arremessar neve nos amigos."
+      },
+      "christmas_48": {
+        "name": "Patinação no gelo",
+        "description": "Deslizar sobre uma pista congelada."
+      },
+      "christmas_49": {
+        "name": "Véspera de Natal",
+        "description": "Noite do dia 24 de dezembro."
+      },
+      "christmas_50": {
+        "name": "Biscoitos e leite",
+        "description": "Lanche deixado para o bom velhinho à noite."
+      }
     }
   }
 }

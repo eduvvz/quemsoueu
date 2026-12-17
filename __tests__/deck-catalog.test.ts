@@ -36,10 +36,10 @@ describe('catálogo de decks', () => {
     const tiles = buildDeckTiles(NOON_UTC, freeFor('locked'), {});
     const today = getFreeTodayCategoryId(NOON_UTC);
 
-    expect(tiles).toHaveLength(16);
+    expect(tiles).toHaveLength(18);
     expect(tiles.filter((t) => t.isDeckOfDay).map((t) => t.category.id)).toEqual([today]);
     expect(tiles.find((t) => t.category.id === 'movies_tv')!.isLocked).toBe(false);
-    expect(tiles.filter((t) => t.isLocked)).toHaveLength(7);
+    expect(tiles.filter((t) => t.isLocked)).toHaveLength(8);
   });
 
   test('deck liberado por anúncio mostra rodadas restantes', () => {
@@ -60,17 +60,17 @@ describe('catálogo de decks', () => {
     expect(tile).toMatchObject({ isLocked: true, adRoundsLeft: null });
   });
 
-  test('premium: nada bloqueado e Misturar tudo leva os 16', () => {
+  test('premium: nada bloqueado e Misturar tudo leva os 18', () => {
     const tiles = buildDeckTiles(NOON_UTC, freeFor('lifetime'), {});
 
     expect(tiles.some((t) => t.isLocked)).toBe(false);
-    expect(getMixCategoryIds(tiles)).toHaveLength(16);
+    expect(getMixCategoryIds(tiles)).toHaveLength(18);
   });
 
-  test('Misturar tudo de quem é grátis: 8 grátis + deck do dia, na ordem', () => {
+  test('Misturar tudo de quem é grátis: 9 grátis + deck do dia, na ordem', () => {
     const ids = getMixCategoryIds(buildDeckTiles(NOON_UTC, freeFor('locked'), {}));
 
-    expect(ids).toHaveLength(9);
+    expect(ids).toHaveLength(10);
     expect(ids).toEqual([...ids].sort((a, b) => orderOf(a) - orderOf(b)));
   });
 
@@ -80,7 +80,7 @@ describe('catálogo de decks', () => {
     const tiles = buildDeckTiles(NOON_UTC, unlock, { fantasy_creatures: { roundsRemaining: 3 } });
 
     expect(getMixCategoryIds(tiles)).not.toContain('fantasy_creatures');
-    expect(getMixCategoryIds(tiles)).toHaveLength(9);
+    expect(getMixCategoryIds(tiles)).toHaveLength(10);
   });
 
   test('deck do dia vira às 03:00 UTC', () => {

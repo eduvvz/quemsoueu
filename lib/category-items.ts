@@ -1,8 +1,10 @@
+import americanPersonalities from '@/assets/categories/items/american_personalities.json';
 import animals from '@/assets/categories/items/animals.json';
 import athletes from '@/assets/categories/items/athletes.json';
 import brazilianPersonalities from '@/assets/categories/items/brazilian_personalities.json';
 import cartoonsAnimation from '@/assets/categories/items/cartoons_animation.json';
 import celebrities from '@/assets/categories/items/celebrities.json';
+import christmas from '@/assets/categories/items/christmas.json';
 import countries from '@/assets/categories/items/countries.json';
 import everydayObjects from '@/assets/categories/items/everyday_objects.json';
 import famousBrands from '@/assets/categories/items/famous_brands.json';
@@ -24,11 +26,13 @@ export type CategoryItem = {
 };
 
 const itemsByCategory: Record<string, CategoryItem[]> = {
+  american_personalities: americanPersonalities,
   animals,
   athletes,
   brazilian_personalities: brazilianPersonalities,
   cartoons_animation: cartoonsAnimation,
   celebrities,
+  christmas,
   countries,
   everyday_objects: everydayObjects,
   famous_brands: famousBrands,
