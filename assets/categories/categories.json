@@ -5,6 +5,7 @@
     "descriptionKey": "categories.movies_tv.description",
     "itemsFile": "items/movies_tv.json",
     "icon": "clapperboard",
+    "emoji": "🎬",
     "isPremium": false,
     "order": 1
   },
@@ -14,6 +15,7 @@
     "descriptionKey": "categories.superheroes_villains.description",
     "itemsFile": "items/superheroes_villains.json",
     "icon": "shield",
+    "emoji": "🦸",
     "isPremium": true,
     "order": 2
   },
@@ -23,6 +25,7 @@
     "descriptionKey": "categories.video_game_characters.description",
     "itemsFile": "items/video_game_characters.json",
     "icon": "gamepad",
+    "emoji": "🎮",
     "isPremium": true,
     "order": 3
   },
@@ -32,6 +35,7 @@
     "descriptionKey": "categories.celebrities.description",
     "itemsFile": "items/celebrities.json",
     "icon": "star",
+    "emoji": "⭐",
     "isPremium": false,
     "order": 4
   },
@@ -41,6 +45,7 @@
     "descriptionKey": "categories.athletes.description",
     "itemsFile": "items/athletes.json",
     "icon": "trophy",
+    "emoji": "🏆",
     "isPremium": false,
     "order": 5
   },
@@ -50,6 +55,7 @@
     "descriptionKey": "categories.musicians.description",
     "itemsFile": "items/musicians.json",
     "icon": "music",
+    "emoji": "🎤",
     "isPremium": false,
     "order": 6
   },
@@ -59,6 +65,7 @@
     "descriptionKey": "categories.cartoons_animation.description",
     "itemsFile": "items/cartoons_animation.json",
     "icon": "sparkles",
+    "emoji": "📺",
     "isPremium": false,
     "order": 7
   },
@@ -68,6 +75,7 @@
     "descriptionKey": "categories.fantasy_creatures.description",
     "itemsFile": "items/fantasy_creatures.json",
     "icon": "ghost",
+    "emoji": "🐉",
     "isPremium": true,
     "order": 8
   },
@@ -77,6 +85,7 @@
     "descriptionKey": "categories.animals.description",
     "itemsFile": "items/animals.json",
     "icon": "paw",
+    "emoji": "🐶",
     "isPremium": false,
     "order": 9
   },
@@ -86,6 +95,7 @@
     "descriptionKey": "categories.food.description",
     "itemsFile": "items/food.json",
     "icon": "utensils",
+    "emoji": "🍕",
     "isPremium": false,
     "order": 10
   },
@@ -95,6 +105,7 @@
     "descriptionKey": "categories.professions.description",
     "itemsFile": "items/professions.json",
     "icon": "briefcase",
+    "emoji": "💼",
     "isPremium": true,
     "order": 11
   },
@@ -104,6 +115,7 @@
     "descriptionKey": "categories.everyday_objects.description",
     "itemsFile": "items/everyday_objects.json",
     "icon": "box",
+    "emoji": "🔑",
     "isPremium": true,
     "order": 12
   },
@@ -113,6 +125,7 @@
     "descriptionKey": "categories.famous_brands.description",
     "itemsFile": "items/famous_brands.json",
     "icon": "shopping-bag",
+    "emoji": "🛍️",
     "isPremium": true,
     "order": 13
   },
@@ -122,6 +135,7 @@
     "descriptionKey": "categories.countries.description",
     "itemsFile": "items/countries.json",
     "icon": "globe",
+    "emoji": "🌎",
     "isPremium": false,
     "order": 14
   },
@@ -131,6 +145,7 @@
     "descriptionKey": "categories.party_mode.description",
     "itemsFile": "items/party_mode.json",
     "icon": "party-popper",
+    "emoji": "🎉",
     "isPremium": true,
     "order": 15
   },
@@ -140,6 +155,7 @@
     "descriptionKey": "categories.brazilian_personalities.description",
     "itemsFile": "items/brazilian_personalities.json",
     "icon": "flag",
+    "emoji": "🇧🇷",
     "isPremium": true,
     "order": 16
   }

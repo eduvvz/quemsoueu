@@ -108,6 +108,11 @@ export function buildDeck(items: CategoryItem[]) {
   return [...shuffle(unseen), ...shuffle(seen)];
 }
 
+/** Card ids of this category already shown in the current pass through the deck. */
+export function getSeenCardIds(categoryId: string) {
+  return new Set(loadHistory()[categoryId] ?? []);
+}
+
 export function markCardSeen(item: CategoryItem) {
   const history = loadHistory();
   const seenIds = history[item.categoryId] ?? [];

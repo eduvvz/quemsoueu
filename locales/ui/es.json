@@ -1,44 +1,22 @@
 {
   "app": {
-    "navigation": {
-      "back": "Volver",
-      "categories": "Categorías"
-    },
     "home": {
       "logo": "¿Quién soy?",
-      "badge": "Ronda de fiesta",
-      "title": "Adivina rápido. Pasa más rápido.",
-      "subtitle": "Elige modos, levanta el teléfono y deja que el grupo juegue.",
-      "previewWord": "Estrella de cine",
-      "start": "Jugar ahora",
-      "startHint": "Decks gratis, ronda de 90 segundos",
-      "categories": "Ver categorías",
       "removeAds": "Quitar anuncios",
       "passTimeLeft": "Premium · quedan %{time}",
       "premiumActive": "Premium activo",
-      "privacyOptions": "Privacidad y anuncios"
-    },
-    "categories": {
-      "eyebrow": "Selección de modos",
-      "title": "Arma la siguiente ronda",
-      "subtitle": "Mezcla decks gratis y premium para preparar la fiesta rápido.",
-      "advance": "Iniciar ronda",
-      "actionHint": "Listo con al menos un modo",
-      "badges": {
-        "free": "Gratis",
-        "free_today": "Gratis hoy",
-        "locked": "Premium",
-        "ad_session": "Desbloqueado",
-        "pass_24h": "Desbloqueado",
-        "lifetime": "Tuyo",
-        "selected": "Elegido"
-      },
-      "selection": {
-        "empty": "Ningún modo seleccionado",
-        "one": "1 modo seleccionado",
-        "other": "%{count} modos seleccionados"
-      },
-      "lockedNotice": "Juega primero una partida gratis. Después podrás desbloquear los decks Premium."
+      "privacyOptions": "Privacidad y anuncios",
+      "pace": "⏱ %{seconds} s",
+      "paceA11y": "Duración de la ronda: %{seconds} segundos. Toca para cambiar.",
+      "deckOfDay": "Mazo del día",
+      "deckOfDayFree": "Mazo del día · gratis hoy",
+      "deckOfDayLeft": "Gratis por %{time} más",
+      "todayBadge": "Hoy",
+      "play": "Jugar",
+      "allDecks": "Todos los mazos",
+      "mixName": "Mezclar todo",
+      "mixDescription": "Cartas de todos los mazos que tienes liberados.",
+      "lockedA11y": "%{name}, bloqueado"
     },
     "game": {
       "pass": "Pasar",
@@ -53,8 +31,6 @@
       "tutorialDown": "Baja la cabeza para acertar",
       "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
-      "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
-      "tiltHintPortrait": "Gira el teléfono para continuar.",
       "firstRun": {
         "title": "Cómo jugar",
         "stepHold": "Ponte el celular en la frente, con la pantalla hacia tus amigos.",
@@ -81,13 +57,18 @@
         "other": "pases"
       },
       "passedTag": "pasó",
-      "noCards": "Ninguna carta en esta ronda"
+      "noCards": "Ninguna carta en esta ronda",
+      "rotate": {
+        "title": "Gira el teléfono de lado",
+        "body": "Luego ponlo en la frente, con la pantalla hacia tus amigos.",
+        "stepSide": "De lado",
+        "stepForehead": "En la frente"
+      }
     },
     "premium": {
       "offerBadge": "Premium",
       "title": "Elige cómo jugar",
       "titleCategory": "Desbloquea %{category}",
-      "subtitle": "Los anuncios abren una sesión corta. El Pass 24h abre todo por un día. Para siempre es permanente.",
       "benefitNoAds": "Sin anuncios",
       "benefitAllCategories": "Todas las categorías",
       "benefitUnlimitedPlay": "Juego ilimitado",
@@ -100,19 +81,16 @@
       "freeCtaBrowse": "Continuar",
       "purchaseLoading": "Abriendo",
       "passLabel": "Pass 24h",
-      "passTitle": "Todos los decks, sin anuncios hoy",
-      "passDescription": "Mejor para una noche de fiesta: todo abierto sin pausas de anuncios.",
       "passCta": "Obtener pass",
       "lifetimeLabel": "Para siempre",
-      "lifetimeTitle": "Desbloquea todo para siempre",
-      "lifetimeDescription": "Acceso permanente, sin anuncios y con todas las categorías actuales.",
       "lifetimeCta": "Desbloquear para siempre",
-      "revenueCatPaywall": "Ver ofertas",
       "restorePurchases": "Restaurar compras",
       "managePurchases": "Gestionar",
       "mostPopular": "Más popular",
       "notNow": "Ahora no",
-      "bestValue": "Mejor valor"
+      "bestValue": "Mejor valor",
+      "passShort": "Todo liberado hoy",
+      "lifetimeShort": "Paga una vez"
     },
     "error": {
       "title": "Algo salió mal",
@@ -123,6 +101,22 @@
       "title": "Antes de continuar",
       "body": "Los anuncios mantienen el juego gratis. En la siguiente pantalla, tú eliges si pueden personalizarse.",
       "continue": "Continuar"
+    },
+    "preview": {
+      "moreCards": {
+        "one": "+ 1 carta",
+        "other": "+ %{count} cartas"
+      },
+      "play": "Jugar · %{seconds} s",
+      "watchAd": "Ver 1 anuncio y jugar %{rounds} rondas",
+      "adLoading": "Cargando anuncio…",
+      "adCooldown": "Próximo anuncio en %{time}",
+      "unlockAll": "Liberar todos los mazos",
+      "adRoundsLeft": {
+        "one": "Liberado por 1 ronda más",
+        "other": "Liberado por %{count} rondas más"
+      },
+      "close": "Cerrar"
     }
   }
 }

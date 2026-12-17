@@ -4,7 +4,7 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,7 +30,6 @@ type PremiumOfferModalProps = {
   purchaseError?: string | null;
   onClose: () => void;
   onOpenCustomerCenter?: () => void;
-  onOpenRevenueCatPaywall?: () => void;
   onRestorePurchases?: () => void;
   onWatchAdToUnlockSession: () => void;
   onUnlock24hPass: () => void;
@@ -63,7 +62,6 @@ export function PremiumOfferModal({
   purchaseError,
   onClose,
   onOpenCustomerCenter,
-  onOpenRevenueCatPaywall,
   onRestorePurchases,
   onWatchAdToUnlockSession,
   onUnlock24hPass,
@@ -71,13 +69,12 @@ export function PremiumOfferModal({
 }: PremiumOfferModalProps) {
   const insets = useSafeAreaInsets();
   const bottomSheetRef = useRef<BottomSheetModal>(null);
-  const snapPoints = useMemo(() => ['72%', '92%'], []);
   const isCategoryUnlock = Boolean(categoryName);
   const { isPremiumUser } = useMonetization();
   const isPremiumUserRef = useRef(isPremiumUser);
   const wasPremiumWhenOpenedRef = useRef(isPremiumUser);
   // Free path the player took instead of buying (the sheet closes for these too).
-  const alternativeRef = useRef<'watch_ad' | 'revenuecat_paywall' | null>(null);
+  const alternativeRef = useRef<'watch_ad' | null>(null);
   isPremiumUserRef.current = isPremiumUser;
 
   useEffect(() => {
@@ -121,17 +118,11 @@ export function PremiumOfferModal({
   const passPriceLabel = pass24hPrice ?? formatPrice(monetizationConfig.pricing.pass24h);
   const lifetimePriceLabel = lifetimePrice ?? formatPrice(monetizationConfig.pricing.lifetime);
 
-  const paidActionLabel = isPurchaseLoading
-    ? t('app.premium.purchaseLoading')
-    : t('app.premium.passCta');
-  const lifetimeActionLabel = isPurchaseLoading
-    ? t('app.premium.purchaseLoading')
-    : t('app.premium.lifetimeCta');
 
   return (
     <BottomSheetModal
       ref={bottomSheetRef}
-      snapPoints={snapPoints}
+      enableDynamicSizing
       backdropComponent={renderBackdrop}
       backgroundStyle={styles.sheetBackground}
       handleIndicatorStyle={styles.handle}
@@ -178,9 +169,6 @@ export function PremiumOfferModal({
               ? t('app.premium.titleCategory', { category: categoryName })
               : t('app.premium.title')}
           </GameText>
-          <GameText tone="muted" style={styles.centered}>
-            {t('app.premium.subtitle')}
-          </GameText>
         </View>
 
         <View style={styles.benefits}>
@@ -194,6 +182,8 @@ export function PremiumOfferModal({
         <View style={styles.options}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`${t('app.premium.passLabel')}, ${passPriceLabel}. ${t('app.premium.passCta')}`}
+            accessibilityState={{ disabled: isPurchaseLoading }}
             disabled={isPurchaseLoading}
             onPress={onUnlock24hPass}
             style={({ pressed }) => [
@@ -203,29 +193,27 @@ export function PremiumOfferModal({
               pressed && styles.pressed,
             ]}>
             <View style={[styles.valueBadge, styles.valueBadgeOnAccent]}>
-              <GameText variant="label">{t('app.premium.mostPopular')}</GameText>
+              <GameText variant="label" tone="accent">
+                {t('app.premium.mostPopular')}
+              </GameText>
             </View>
             <View style={styles.optionCopy}>
-              <GameText variant="label" tone="onAccent">
+              <GameText variant="heading" tone="onAccent">
                 {t('app.premium.passLabel')}
               </GameText>
-              <GameText variant="heading" tone="onAccent">
-                {t('app.premium.passTitle')}
-              </GameText>
-              <GameText tone="onAccent">{t('app.premium.passDescription')}</GameText>
-            </View>
-            <View style={styles.optionFooter}>
-              <GameText variant="title" tone="onAccent" style={styles.tabular}>
-                {passPriceLabel}
-              </GameText>
               <GameText variant="label" tone="onAccent">
-                {paidActionLabel}
+                {isPurchaseLoading ? t('app.premium.purchaseLoading') : t('app.premium.passShort')}
               </GameText>
             </View>
+            <GameText variant="title" tone="onAccent" style={styles.tabular}>
+              {passPriceLabel}
+            </GameText>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`${t('app.premium.lifetimeLabel')}, ${lifetimePriceLabel}. ${t('app.premium.lifetimeCta')}`}
+            accessibilityState={{ disabled: isPurchaseLoading }}
             disabled={isPurchaseLoading}
             onPress={onUnlockLifetime}
             style={({ pressed }) => [
@@ -240,20 +228,18 @@ export function PremiumOfferModal({
               </GameText>
             </View>
             <View style={styles.optionCopy}>
-              <GameText variant="label" tone="accent">
+              <GameText variant="heading" tone="accent">
                 {t('app.premium.lifetimeLabel')}
               </GameText>
-              <GameText variant="heading">{t('app.premium.lifetimeTitle')}</GameText>
-              <GameText tone="muted">{t('app.premium.lifetimeDescription')}</GameText>
-            </View>
-            <View style={styles.optionFooter}>
-              <GameText variant="title" style={styles.tabular}>
-                {lifetimePriceLabel}
-              </GameText>
-              <GameText variant="label" tone="accent">
-                {lifetimeActionLabel}
+              <GameText variant="label" tone="muted">
+                {isPurchaseLoading
+                  ? t('app.premium.purchaseLoading')
+                  : t('app.premium.lifetimeShort')}
               </GameText>
             </View>
+            <GameText variant="title" style={styles.tabular}>
+              {lifetimePriceLabel}
+            </GameText>
           </Pressable>
         </View>
 
@@ -292,17 +278,6 @@ export function PremiumOfferModal({
         ) : null}
 
         <View style={styles.utilityActions}>
-          {onOpenRevenueCatPaywall ? (
-            <GameButton
-              variant="link"
-              label={t('app.premium.revenueCatPaywall')}
-              disabled={isPurchaseLoading}
-              onPress={() => {
-                alternativeRef.current = 'revenuecat_paywall';
-                onOpenRevenueCatPaywall();
-              }}
-            />
-          ) : null}
           {onRestorePurchases ? (
             <GameButton
               variant="link"
@@ -311,7 +286,7 @@ export function PremiumOfferModal({
               onPress={onRestorePurchases}
             />
           ) : null}
-          {onOpenCustomerCenter ? (
+          {isPremiumUser && onOpenCustomerCenter ? (
             <GameButton
               variant="link"
               label={t('app.premium.managePurchases')}
@@ -319,9 +294,8 @@ export function PremiumOfferModal({
               onPress={onOpenCustomerCenter}
             />
           ) : null}
+          <GameButton variant="link" label={t('app.premium.notNow')} onPress={onClose} />
         </View>
-
-        <GameButton variant="link" label={t('app.premium.notNow')} onPress={onClose} />
       </BottomSheetScrollView>
     </BottomSheetModal>
   );
@@ -337,7 +311,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: theme.radius.lg,
   },
   sheetContent: {
-    gap: theme.space.lg,
+    gap: theme.space.md,
     paddingHorizontal: theme.space.lg,
     paddingTop: theme.space.sm,
   },
@@ -378,12 +352,16 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.xs,
   },
   options: {
-    gap: theme.space.md,
+    gap: theme.space.lg,
+    marginTop: theme.space.sm,
   },
   option: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.space.md,
     borderRadius: theme.radius.md,
-    padding: theme.space.lg,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.md,
   },
   optionPass: {
     backgroundColor: theme.colors.accent,
@@ -400,17 +378,12 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   optionCopy: {
-    gap: theme.space.xs,
-    paddingRight: 96,
-  },
-  optionFooter: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    flex: 1,
+    gap: 2,
   },
   valueBadge: {
     position: 'absolute',
-    top: theme.space.md,
+    top: -theme.space.sm,
     right: theme.space.md,
     borderRadius: theme.radius.pill,
     paddingHorizontal: theme.space.sm,
@@ -418,10 +391,14 @@ const styles = StyleSheet.create({
   },
   valueBadgeOnAccent: {
     backgroundColor: theme.colors.onAccent,
+    // Half the badge sits over the dark sheet, above the card: the outline keeps it visible.
+    borderWidth: 1,
+    borderColor: theme.colors.accent,
   },
   valueBadgeOutline: {
     borderWidth: 1,
     borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.background,
   },
   freeLink: {
     alignItems: 'center',

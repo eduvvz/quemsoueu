@@ -1,44 +1,22 @@
 {
   "app": {
-    "navigation": {
-      "back": "Back",
-      "categories": "Categories"
-    },
     "home": {
       "logo": "Who Am I?",
-      "badge": "Party round",
-      "title": "Guess fast. Pass faster.",
-      "subtitle": "Pick a deck, hold the phone up, and let the room do the rest.",
-      "previewWord": "Movie Star",
-      "start": "Play now",
-      "startHint": "Free decks, 90-second round",
-      "categories": "Browse categories",
       "removeAds": "Remove ads",
       "passTimeLeft": "Premium · %{time} left",
       "premiumActive": "Premium active",
-      "privacyOptions": "Privacy & ads"
-    },
-    "categories": {
-      "eyebrow": "Mode select",
-      "title": "Build the next round",
-      "subtitle": "Mix free and premium decks for a fast party setup.",
-      "advance": "Start round",
-      "actionHint": "Ready when at least one mode is selected",
-      "badges": {
-        "free": "Free",
-        "free_today": "Free today",
-        "locked": "PRO",
-        "ad_session": "Session",
-        "pass_24h": "Pass",
-        "lifetime": "Yours",
-        "selected": "On"
-      },
-      "selection": {
-        "empty": "No mode selected",
-        "one": "1 mode selected",
-        "other": "%{count} modes selected"
-      },
-      "lockedNotice": "Play a free game first. Then you can unlock PRO decks."
+      "privacyOptions": "Privacy & ads",
+      "pace": "⏱ %{seconds} s",
+      "paceA11y": "Round length: %{seconds} seconds. Tap to change.",
+      "deckOfDay": "Deck of the day",
+      "deckOfDayFree": "Deck of the day · free today",
+      "deckOfDayLeft": "Free for %{time} more",
+      "todayBadge": "Today",
+      "play": "Play",
+      "allDecks": "All decks",
+      "mixName": "Mix everything",
+      "mixDescription": "Cards from every deck you have unlocked.",
+      "lockedA11y": "%{name}, locked"
     },
     "game": {
       "pass": "Pass",
@@ -53,8 +31,6 @@
       "tutorialDown": "Lower your head to score",
       "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
-      "tiltHintPortraitTitle": "Hold your phone horizontally",
-      "tiltHintPortrait": "Turn your phone to continue.",
       "firstRun": {
         "title": "How to play",
         "stepHold": "Hold the phone on your forehead, screen facing your friends.",
@@ -81,13 +57,18 @@
         "other": "passes"
       },
       "passedTag": "passed",
-      "noCards": "No cards this round"
+      "noCards": "No cards this round",
+      "rotate": {
+        "title": "Turn your phone sideways",
+        "body": "Then hold it on your forehead, screen facing your friends.",
+        "stepSide": "Sideways",
+        "stepForehead": "On your forehead"
+      }
     },
     "premium": {
       "offerBadge": "UPGRADE",
       "title": "Choose your play style",
       "titleCategory": "Unlock %{category}",
-      "subtitle": "Ads unlock a short session. Pass unlocks everything for 24h. Lifetime keeps it forever.",
       "benefitNoAds": "No Ads",
       "benefitAllCategories": "All Categories",
       "benefitUnlimitedPlay": "Unlimited Play",
@@ -100,19 +81,16 @@
       "freeCtaBrowse": "Continue",
       "purchaseLoading": "Opening",
       "passLabel": "24h Pass",
-      "passTitle": "All decks, no ads today",
-      "passDescription": "Best for a party night: everything open with no ad breaks.",
       "passCta": "Get pass",
       "lifetimeLabel": "Lifetime",
-      "lifetimeTitle": "Unlock everything forever",
-      "lifetimeDescription": "Permanent access, no ads, and every current category.",
       "lifetimeCta": "Go lifetime",
-      "revenueCatPaywall": "View offers",
       "restorePurchases": "Restore purchases",
       "managePurchases": "Manage",
       "mostPopular": "Most popular",
       "notNow": "Not now",
-      "bestValue": "Best value"
+      "bestValue": "Best value",
+      "passShort": "Everything unlocked today",
+      "lifetimeShort": "Pay once"
     },
     "error": {
       "title": "Something went wrong",
@@ -123,6 +101,22 @@
       "title": "Before you continue",
       "body": "Ads keep the game free. On the next screen, you choose whether they can be personalized.",
       "continue": "Continue"
+    },
+    "preview": {
+      "moreCards": {
+        "one": "+ 1 card",
+        "other": "+ %{count} cards"
+      },
+      "play": "Play · %{seconds} s",
+      "watchAd": "Watch 1 ad and play %{rounds} rounds",
+      "adLoading": "Loading ad…",
+      "adCooldown": "Next ad in %{time}",
+      "unlockAll": "Unlock all decks",
+      "adRoundsLeft": {
+        "one": "Unlocked for 1 more round",
+        "other": "Unlocked for %{count} more rounds"
+      },
+      "close": "Close"
     }
   }
 }
