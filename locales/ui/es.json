@@ -72,10 +72,10 @@
           "duration": "120 segundos"
         }
       },
-      "tutorialLeft": "Inclina a la derecha o toca la izquierda para sumar",
-      "tutorialRight": "Inclina a la izquierda o toca la derecha para pasar",
+      "tutorialDown": "Baja la cabeza para acertar",
+      "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
-      "tiltHint": "Inclina con fuerza a la derecha para acertar y a la izquierda para pasar.",
+      "tiltHint": "Baja la cabeza si acertaste, levántala para pasar. O usa los botones.",
       "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
       "tiltHintPortrait": "Gira el teléfono para continuar.",
       "restart": "Reiniciar partida",
@@ -83,8 +83,8 @@
       "firstRun": {
         "title": "Cómo jugar",
         "stepHold": "Ponte el celular en la frente, con la pantalla hacia tus amigos.",
-        "stepCorrect": "Tus amigos dan pistas. ¿Acertaste? Inclina a la derecha o toca a la izquierda.",
-        "stepPass": "¿No sabes? Inclina a la izquierda o toca a la derecha para pasar.",
+        "stepCorrect": "Tus amigos dan pistas. ¿Acertaste? Baja la cabeza.",
+        "stepPass": "¿No sabes? Levanta la cabeza para pasar. Los botones también funcionan.",
         "practice": "Practicar con %{count} cartas",
         "skip": "Saltar",
         "skipPractice": "Saltar práctica"

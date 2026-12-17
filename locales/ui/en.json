@@ -72,10 +72,10 @@
           "duration": "120 seconds"
         }
       },
-      "tutorialLeft": "Tilt right or tap left to score",
-      "tutorialRight": "Tilt left or tap right to pass",
+      "tutorialDown": "Lower your head to score",
+      "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
-      "tiltHint": "Tilt firmly right to score and left to pass.",
+      "tiltHint": "Lower your head if you got it, raise it to pass. Or use the buttons.",
       "tiltHintPortraitTitle": "Hold your phone horizontally",
       "tiltHintPortrait": "Turn your phone to continue.",
       "restart": "Restart match",
@@ -83,8 +83,8 @@
       "firstRun": {
         "title": "How to play",
         "stepHold": "Hold the phone on your forehead, screen facing your friends.",
-        "stepCorrect": "Your friends give clues. Got it? Tilt right or tap the left side.",
-        "stepPass": "Stuck? Tilt left or tap the right side to pass.",
+        "stepCorrect": "Your friends give clues. Got it? Lower your head.",
+        "stepPass": "Stuck? Raise your head to pass. The buttons work too.",
         "practice": "Practice with %{count} cards",
         "skip": "Skip",
         "skipPractice": "Skip practice"

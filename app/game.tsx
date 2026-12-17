@@ -26,7 +26,12 @@ import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
-import { isTutorialDone, markTutorialDone } from '@/lib/onboarding';
+import {
+  isTutorialDone,
+  markGestureLearned,
+  markTutorialDone,
+  needsGestureRefresher,
+} from '@/lib/onboarding';
 import {
   clearBackgroundRoundSnapshot,
   nextRoundIndexInSession,
@@ -35,15 +40,13 @@ import {
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
+import { INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
 
 const TIME_MODES = {
   quick: 60,
   normal: 90,
   party: 120,
 } as const;
-const TILT_TRIGGER_THRESHOLD = 0.58;
-const TILT_NEUTRAL_THRESHOLD = 0.14;
-const TILT_COOLDOWN_MS = 500;
 const DEVICE_MOTION_UPDATE_MS = 100;
 const ACCELEROMETER_UPDATE_MS = 70;
 const PORTRAIT_STABILITY_MS = 300;
@@ -115,29 +118,6 @@ function getScreenOrientationFromDeviceMotion(
     case DeviceMotionOrientation.Portrait:
     default:
       return ScreenOrientation.Orientation.PORTRAIT_UP;
-  }
-}
-
-function getHorizontalTilt(
-  x: number,
-  y: number,
-  orientation: ScreenOrientation.Orientation
-) {
-  // No Android special case on purpose: Android's accelerometer reports gravity with the
-  // opposite sign of iOS, but it also labels the same landscape pose with the opposite side
-  // (display ROTATION_90 -> LANDSCAPE_RIGHT, where iOS says LeftLandscape). In landscape,
-  // the only posture that triggers tilts, the two flips cancel out.
-  switch (orientation) {
-    case ScreenOrientation.Orientation.PORTRAIT_UP:
-      return x;
-    case ScreenOrientation.Orientation.PORTRAIT_DOWN:
-      return -x;
-    case ScreenOrientation.Orientation.LANDSCAPE_LEFT:
-      return -y;
-    case ScreenOrientation.Orientation.LANDSCAPE_RIGHT:
-      return y;
-    default:
-      return x;
   }
 }
 
@@ -347,8 +327,7 @@ export default function GameScreen() {
   const confettiProgress = useRef(
     Array.from({ length: CONFETTI_PARTICLE_COUNT }, () => new Animated.Value(0))
   ).current;
-  const tiltReadyRef = useRef(false);
-  const lastTiltTriggerAtRef = useRef(0);
+  const tiltStateRef = useRef<TiltState>(INITIAL_TILT_STATE);
   const orientationRef = useRef(ScreenOrientation.Orientation.PORTRAIT_UP);
   const devicePostureRef = useRef<DevicePosture>(devicePosture);
   const postureCandidateRef = useRef<DevicePosture | null>(null);
@@ -403,7 +382,6 @@ export default function GameScreen() {
       )
     ).start(() => setIsConfettiVisible(false));
   }, [confettiParticles, confettiProgress]);
-  const tapBoundaryX = screenWidth / 2;
   const isFinishedRef = useRef(isFinished);
   const isFeedbackActiveRef = useRef(isFeedbackActive);
   const hasItemsRef = useRef(hasItems);
@@ -695,8 +673,7 @@ export default function GameScreen() {
   ]);
 
   useEffect(() => {
-    tiltReadyRef.current = false;
-    lastTiltTriggerAtRef.current = 0;
+    tiltStateRef.current = INITIAL_TILT_STATE;
   }, [roundSeed]);
 
   useEffect(() => {
@@ -813,7 +790,7 @@ export default function GameScreen() {
 
     Accelerometer.setUpdateInterval(ACCELEROMETER_UPDATE_MS);
 
-    const subscription = Accelerometer.addListener(({ x, y }) => {
+    const subscription = Accelerometer.addListener((sample) => {
       if (
         devicePostureRef.current !== 'landscape' ||
         !isRoundActive ||
@@ -825,36 +802,19 @@ export default function GameScreen() {
         return;
       }
 
-      const horizontalTilt = getHorizontalTilt(x, y, orientationRef.current);
-      const absoluteTilt = Math.abs(horizontalTilt);
+      const result = readTilt(
+        sample,
+        tiltStateRef.current,
+        Date.now(),
+        Platform.OS === 'android' ? 'android' : 'ios'
+      );
+      tiltStateRef.current = result.state;
 
-      if (absoluteTilt <= TILT_NEUTRAL_THRESHOLD) {
-        tiltReadyRef.current = true;
-        return;
-      }
-
-      if (!tiltReadyRef.current) {
-        return;
-      }
-
-      if (absoluteTilt < TILT_TRIGGER_THRESHOLD) {
-        return;
-      }
-
-      const now = Date.now();
-      if (now - lastTiltTriggerAtRef.current < TILT_COOLDOWN_MS) {
-        return;
-      }
-
-      tiltReadyRef.current = false;
-      lastTiltTriggerAtRef.current = now;
-
-      if (horizontalTilt < 0) {
+      if (result.action === 'correct') {
         handleCorrectRef.current();
-        return;
+      } else if (result.action === 'pass') {
+        handlePassRef.current();
       }
-
-      handlePassRef.current();
     });
 
     return () => {
@@ -1114,8 +1074,12 @@ export default function GameScreen() {
   }
 
   function showQuickHintIfLearning() {
-    if (roundsPlayed < QUICK_HINT_MAX_ROUNDS) {
+    // Veterans who learned the old sideways gesture get a refresher for the new one.
+    const needsRefresher = roundsPlayed > 0 && needsGestureRefresher();
+
+    if (roundsPlayed < QUICK_HINT_MAX_ROUNDS || needsRefresher) {
       showTutorial();
+      markGestureLearned();
     }
   }
 
@@ -1168,15 +1132,6 @@ export default function GameScreen() {
       card_count: practiceItems.length,
     });
     startRealRoundAfterTutorial();
-  }
-
-  function handleStageTap(pageX: number) {
-    if (pageX <= tapBoundaryX) {
-      handleCorrect();
-      return;
-    }
-
-    handlePass();
   }
 
   function performRestart() {
@@ -1556,9 +1511,7 @@ export default function GameScreen() {
           </View>
         ) : (
           <View style={[styles.itemContent, isLandscape && styles.itemContentLandscape]}>
-            <Pressable
-              onPress={(event) => handleStageTap(event.nativeEvent.pageX)}
-              style={styles.stageTapTarget}>
+            <View style={styles.stageTapTarget}>
               <Animated.View
                 style={[
                   styles.stageCard,
@@ -1606,7 +1559,7 @@ export default function GameScreen() {
                   +1
                 </Animated.Text>
               </Animated.View>
-            </Pressable>
+            </View>
           </View>
         )}
       </Animated.View>
@@ -1614,9 +1567,8 @@ export default function GameScreen() {
       {isTutorialVisible ? (
         <Animated.View pointerEvents="none" style={[styles.tutorialOverlay, { opacity: tutorialOpacity }]}>
           <View style={styles.tutorialPanel}>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialLeft')}</Text>
-            <Text style={styles.tutorialDivider}>|</Text>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialRight')}</Text>
+            <Text style={styles.tutorialText}>{t('app.game.tutorialDown')}</Text>
+            <Text style={styles.tutorialText}>{t('app.game.tutorialUp')}</Text>
           </View>
         </Animated.View>
       ) : null}
@@ -2337,9 +2289,8 @@ const styles = StyleSheet.create({
   tutorialPanel: {
     width: '100%',
     maxWidth: 680,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
     borderRadius: 18,
     backgroundColor: 'rgba(17, 24, 39, 0.9)',
     borderWidth: 1,
@@ -2348,18 +2299,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   tutorialText: {
-    flex: 1,
-    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
     lineHeight: 16,
     textAlign: 'center',
-  },
-  tutorialDivider: {
-    color: 'rgba(255, 255, 255, 0.42)',
-    fontSize: 13,
-    fontWeight: '900',
   },
   resumeCountdownOverlay: {
     ...StyleSheet.absoluteFillObject,

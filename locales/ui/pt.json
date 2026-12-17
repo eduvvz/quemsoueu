@@ -72,10 +72,10 @@
           "duration": "120 segundos"
         }
       },
-      "tutorialLeft": "Incline para a direita ou toque à esquerda para pontuar",
-      "tutorialRight": "Incline para a esquerda ou toque à direita para passar",
+      "tutorialDown": "Abaixe a cabeça para acertar",
+      "tutorialUp": "Levante a cabeça para passar",
       "resumeCountdown": "Prepare-se",
-      "tiltHint": "Incline forte para a direita para acertar e para a esquerda para passar.",
+      "tiltHint": "Abaixe a cabeça se acertou, levante para passar. Ou use os botões.",
       "tiltHintPortraitTitle": "Posicione o celular na horizontal",
       "tiltHintPortrait": "Vire o celular para continuar.",
       "restart": "Reiniciar partida",
@@ -83,8 +83,8 @@
       "firstRun": {
         "title": "Como jogar",
         "stepHold": "Coloque o celular na testa, com a tela virada para os amigos.",
-        "stepCorrect": "Seus amigos dão dicas. Acertou? Incline para a direita ou toque à esquerda.",
-        "stepPass": "Não sabe? Incline para a esquerda ou toque à direita para passar.",
+        "stepCorrect": "Seus amigos dão dicas. Acertou? Abaixe a cabeça.",
+        "stepPass": "Não sabe? Levante a cabeça para passar. Os botões também funcionam.",
         "practice": "Treinar com %{count} cartas",
         "skip": "Pular",
         "skipPractice": "Pular treino"
