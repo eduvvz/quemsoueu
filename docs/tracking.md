@@ -54,8 +54,8 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | `paywall_purchase_tapped` | Tocou em comprar (paywall próprio) | `product_id` (`pass_24h` / `lifetime`), `store_product_id`, `trigger`, `paywall` (`custom`), `price`, `currency`, `price_string` |
 | `purchase_completed` | Compra concluída na loja, no paywall próprio ou no do RevenueCat | as de cima com o preço e a moeda **reais** do produto, `revenue`, `transaction_id`. `paywall`: `custom` ou `revenuecat_native`. No nativo, o produto vem das transações novas no customer info; se não der para identificar, `product_id` = `unknown` e preço nulo |
 | `purchase_failed` | Erro ou cancelamento | as de cima + `error_code`, `error_message`, `user_cancelled` |
-| `paywall_dismissed` | O paywall fechou | `trigger`, `has_category`, `became_premium` (fechou por causa de uma compra), `alternative` (`watch_ad` / `revenuecat_paywall` / `null`) |
-| `paywall_declined` | O paywall próprio fechou sem compra e sem escolher o anúncio ou o paywall nativo | `trigger`, `has_category`. Dispara o survey "por que não agora?" |
+| `paywall_dismissed` | O paywall fechou | `trigger`, `has_category`, `became_premium` (fechou por causa de uma compra), `alternative` (`watch_ad` / `revenuecat_paywall` / `null`), `purchase_pending` (fechou com uma compra ainda em andamento na loja) |
+| `paywall_declined` | O paywall próprio fechou sem compra, sem compra em andamento e sem escolher o anúncio ou o paywall nativo | `trigger`, `has_category`. Dispara o survey "por que não agora?" |
 | `restore_purchases_tapped` / `_completed` / `_failed` | Restaurar compras | `has_lifetime_access`, `restored_pass_24h` / `error_code`, `user_cancelled` |
 | `revenuecat_paywall_closed` | Paywall nativo do RevenueCat fechou | `result` (`PURCHASED`, `RESTORED`, `CANCELLED`, `ERROR`, `NOT_PRESENTED`), `conditional`, `trigger` |
 | `rewarded_ad_watched`, `category_unlocked_by_ad` | Anúncio premiado liberou deck | `category_id`, `rounds` |
@@ -87,6 +87,7 @@ Esta versão do SDK (`posthog-react-native` 4.42) **não aplica traduções** de
 | Paywall: por que não agora? (pt / en / es) | `paywall_declined` | `app_language` | Motivo (escolha única + "outro" aberto) |
 | Feedback do jogo (pt / en / es) | `new_match_opened` | `app_language` e `rounds_played_total` >= 3 | Nota de 1 a 5 (emoji) + sugestão aberta opcional |
 
+- Quem compra não vê o survey do paywall: enquanto a compra está em andamento o paywall não fecha (arrasto, fundo e "Agora não" travados), e se a tela o fechar nesse meio-tempo o `paywall_declined` não é enviado.
 - Cada pessoa vê cada survey uma vez, e nenhum survey aparece se ela viu outro nos últimos 7 dias.
 - `rounds_played_total` é gravado no servidor: quem chega a 3 rodadas passa a ser elegível na próxima abertura do app.
 - Respostas parciais ficam salvas (a nota vale mesmo sem a sugestão).

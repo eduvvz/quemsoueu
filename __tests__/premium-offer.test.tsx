@@ -4,6 +4,7 @@ import { i18n } from '../lib/i18n';
 
 const mockSheetProps: Record<string, unknown>[] = [];
 let mockIsPremiumUser = false;
+const mockCapture = jest.fn();
 
 jest.mock('@gorhom/bottom-sheet', () => {
   const { forwardRef, useImperativeHandle } = jest.requireActual('react');
@@ -27,7 +28,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@/lib/posthog', () => ({ getPostHogClient: () => ({ capture: jest.fn() }) }));
+jest.mock('@/lib/posthog', () => ({ getPostHogClient: () => ({ capture: mockCapture }) }));
 
 jest.mock('@/lib/monetization', () => ({
   ...jest.requireActual('@/lib/monetization'),
@@ -44,6 +45,7 @@ beforeAll(() => {
 beforeEach(() => {
   mockSheetProps.length = 0;
   mockIsPremiumUser = false;
+  mockCapture.mockClear();
 });
 
 function render(overrides: Partial<Parameters<typeof PremiumOfferModal>[0]> = {}) {
@@ -138,5 +140,51 @@ describe('paywall sem rolagem', () => {
 
     expect(props.onUnlock24hPass).toHaveBeenCalledTimes(1);
     expect(props.onUnlockLifetime).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('survey "por que não agora?" e compra em andamento', () => {
+  function lastSheet() {
+    return mockSheetProps[mockSheetProps.length - 1] as {
+      enablePanDownToClose?: boolean;
+      onDismiss: () => void;
+    };
+  }
+
+  function capturedEvents() {
+    return mockCapture.mock.calls.map(([event]) => event as string);
+  }
+
+  function notNowButton(renderer: ReactTestRenderer) {
+    return renderer.root.find(
+      (node) => node.props.label === 'Agora não' && typeof node.props.onPress === 'function'
+    );
+  }
+
+  test('fechar sem comprar dispara o survey', () => {
+    render();
+
+    act(() => lastSheet().onDismiss());
+
+    expect(capturedEvents()).toEqual(['paywall_dismissed', 'paywall_declined']);
+  });
+
+  test('durante a compra o paywall não fecha por arrasto nem pelo Agora não', () => {
+    const { renderer } = render({ isPurchaseLoading: true });
+
+    expect(lastSheet().enablePanDownToClose).toBe(false);
+    expect(notNowButton(renderer).props.disabled).toBe(true);
+  });
+
+  test('se fechar com a compra em andamento, não dispara o survey', () => {
+    render({ isPurchaseLoading: true });
+
+    act(() => lastSheet().onDismiss());
+
+    expect(capturedEvents()).toEqual(['paywall_dismissed']);
+    expect(mockCapture).toHaveBeenCalledWith(
+      'paywall_dismissed',
+      expect.objectContaining({ purchase_pending: true })
+    );
   });
 });
