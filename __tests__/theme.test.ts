@@ -13,6 +13,7 @@ const SCREEN_FILES_WITHOUT_LOOSE_COLORS = [
   'components/FirstRunTutorial.tsx',
   'components/TrackingPrePrompt.tsx',
   'components/DeckPreviewSheet.tsx',
+  'app/index.tsx',
 ];
 
 const LOOSE_COLOR = /#[0-9A-Fa-f]{3,8}\b|rgba?\(/;
