@@ -46,17 +46,18 @@ import { getPostHogClient } from '@/lib/posthog';
 import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
+import {
+  isRoundMode,
+  ROUND_MODE_SECONDS,
+  type RoundMode,
+  type StartSource,
+} from '@/lib/round-mode';
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
 import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
 
 // ATT is offered at most once per app process, even if the game screen remounts.
 let trackingOfferedThisSession = false;
 
-const TIME_MODES = {
-  quick: 60,
-  normal: 90,
-  party: 120,
-} as const;
 const DEVICE_MOTION_UPDATE_MS = 100;
 const ACCELEROMETER_UPDATE_MS = 70;
 const PORTRAIT_STABILITY_MS = 300;
@@ -85,10 +86,9 @@ const CONFETTI_COLORS = [
 type FeedbackTone = 'pass' | 'correct' | null;
 
 type DevicePosture = 'portrait' | 'landscape' | 'unknown';
-type TimeMode = keyof typeof TIME_MODES;
 type RoundEndAction = 'restart' | 'new_match';
 // How the player got into the round, for round_started / game_completed.
-type RoundSource = 'categories' | 'quick_start' | 'new_match' | 'restart';
+type RoundSource = StartSource | 'restart';
 type ActiveRound = {
   index: number;
   source: RoundSource;
@@ -142,11 +142,7 @@ function getScreenOrientationFromDeviceMotion(
 }
 
 function toRoundSource(value: string | undefined): RoundSource {
-  return value === 'quick_start' || value === 'new_match' ? value : 'categories';
-}
-
-function isTimeMode(value: string | undefined): value is TimeMode {
-  return value !== undefined && value in TIME_MODES;
+  return value === 'deck_of_day' || value === 'mix' ? value : 'deck_preview';
 }
 
 const practiceItems = getCategoryItems(PRACTICE_CATEGORY_IDS)
@@ -222,7 +218,7 @@ export default function GameScreen() {
   const [isPostRoundPaywallOpen, setIsPostRoundPaywallOpen] = useState(false);
   const [isConfettiVisible, setIsConfettiVisible] = useState(false);
   const [isBetweenRoundsAdLoading, setIsBetweenRoundsAdLoading] = useState(false);
-  const [selectedTimeMode, setSelectedTimeMode] = useState<TimeMode>('normal');
+  const [selectedTimeMode, setSelectedTimeMode] = useState<RoundMode>('normal');
   const [isRoundActive, setIsRoundActive] = useState(false);
   const [isTutorialVisible, setIsTutorialVisible] = useState(false);
   const [isFirstRunIntroVisible, setIsFirstRunIntroVisible] = useState(false);
@@ -231,7 +227,7 @@ export default function GameScreen() {
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
   const isLandscape = devicePosture === 'landscape';
-  const totalTimeInSeconds = TIME_MODES[selectedTimeMode];
+  const totalTimeInSeconds = ROUND_MODE_SECONDS[selectedTimeMode];
   const selectedCategoryIds = useMemo(
     () => (params.categories ? params.categories.split(',').filter(Boolean) : []),
     [params.categories]
@@ -347,7 +343,7 @@ export default function GameScreen() {
   const hasItemsRef = useRef(hasItems);
   const handlePassRef = useRef<() => void>(() => {});
   const handleCorrectRef = useRef<() => void>(() => {});
-  const startRoundRef = useRef<(timeMode: TimeMode) => void>(() => {});
+  const startRoundRef = useRef<(timeMode: RoundMode) => void>(() => {});
   const didAutostartRef = useRef(false);
   // Round analytics: exactly one round_started, then game_completed or round_abandoned.
   const roundSourceRef = useRef<RoundSource>(toRoundSource(params.source));
@@ -373,7 +369,7 @@ export default function GameScreen() {
     }
 
     didAutostartRef.current = true;
-    startRoundRef.current(isTimeMode(params.autostart) ? params.autostart : 'normal');
+    startRoundRef.current(isRoundMode(params.autostart) ? params.autostart : 'normal');
   }, [params.autostart]);
 
   if (activeRoundRef.current) {
@@ -384,7 +380,7 @@ export default function GameScreen() {
       score,
       passes,
       cards_answered: score + passes,
-      seconds_played: TIME_MODES[selectedTimeMode] - timeLeft,
+      seconds_played: ROUND_MODE_SECONDS[selectedTimeMode] - timeLeft,
       round_index_in_session: activeRoundRef.current.index,
       source: activeRoundRef.current.source,
     };
@@ -1073,7 +1069,7 @@ export default function GameScreen() {
     setIsTrackingPrePromptVisible(false);
     setIsConfettiVisible(false);
     setFeedbackTone(null);
-    setTimeLeft(TIME_MODES[nextTimeMode]);
+    setTimeLeft(ROUND_MODE_SECONDS[nextTimeMode]);
     setCurrentIndex(0);
     setScore(0);
     setPasses(0);
@@ -1102,7 +1098,7 @@ export default function GameScreen() {
     }
   }
 
-  function startRound(timeMode: TimeMode) {
+  function startRound(timeMode: RoundMode) {
     setSelectedTimeMode(timeMode);
 
     // Only brand-new players: someone who already finished a round knows the gesture.
