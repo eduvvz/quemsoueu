@@ -117,6 +117,9 @@ export default {
       admobIosInterstitialAdUnitId: env('ADMOB_IOS_INTERSTITIAL_AD_UNIT_ID'),
       admobAndroidTestInterstitialAdUnitId: env('ADMOB_ANDROID_TEST_INTERSTITIAL_AD_UNIT_ID'),
       admobIosTestInterstitialAdUnitId: env('ADMOB_IOS_TEST_INTERSTITIAL_AD_UNIT_ID'),
+      // Dev builds only: simulate a region for the UMP consent form (e.g. EEA).
+      admobConsentDebugGeography: env('ADMOB_CONSENT_DEBUG_GEOGRAPHY'),
+      admobConsentTestDeviceIds: env('ADMOB_CONSENT_TEST_DEVICE_IDS'),
       revenueCatAndroidApiKey: env('REVENUECAT_ANDROID_API_KEY'),
       revenueCatIosApiKey: env('REVENUECAT_IOS_API_KEY'),
       revenueCatEntitlementId: env('REVENUECAT_ENTITLEMENT_ID'),
