@@ -38,7 +38,6 @@
         "lineHold": "Phone on your forehead, screen facing your friends.",
         "lineGesture": "Got it? Tilt your head down. Don't know? Tilt it up."
       },
-      "practiceLabel": "Practice",
       "nextPlayer": "Next player",
       "changeDeck": "Change deck",
       "close": "Close",
@@ -61,6 +60,12 @@
         "body": "Then hold it on your forehead, screen facing your friends.",
         "stepSide": "Sideways",
         "stepForehead": "On your forehead"
+      },
+      "practiceProgress": "Practice · %{current} of %{total}",
+      "practiceDone": {
+        "badge": "Practice done",
+        "title": "Ready! Now it counts",
+        "body": "The round starts in 3…"
       }
     },
     "premium": {

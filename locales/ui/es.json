@@ -38,7 +38,6 @@
         "lineHold": "Teléfono en la frente, pantalla hacia tus amigos.",
         "lineGesture": "¿Acertaste? Baja la cabeza. ¿No sabes? Levántala."
       },
-      "practiceLabel": "Práctica",
       "nextPlayer": "Siguiente jugador",
       "changeDeck": "Cambiar mazo",
       "close": "Cerrar",
@@ -61,6 +60,12 @@
         "body": "Luego ponlo en la frente, con la pantalla hacia tus amigos.",
         "stepSide": "De lado",
         "stepForehead": "En la frente"
+      },
+      "practiceProgress": "Práctica · %{current} de %{total}",
+      "practiceDone": {
+        "badge": "Práctica terminada",
+        "title": "¡Listo! Ahora vale",
+        "body": "La ronda empieza en 3…"
       }
     },
     "premium": {

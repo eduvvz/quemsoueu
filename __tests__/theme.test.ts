@@ -15,6 +15,7 @@ const SCREEN_FILES_WITHOUT_LOOSE_COLORS = [
   'components/DeckPreviewSheet.tsx',
   'app/index.tsx',
   'components/RotatePhoneHint.tsx',
+  'components/PracticeDoneOverlay.tsx',
 ];
 
 const LOOSE_COLOR = /#[0-9A-Fa-f]{3,8}\b|rgba?\(/;
