@@ -98,7 +98,7 @@ Conteúdo:
   - `GameButton` primário "Jogar · 90 s", que chama `onPlay`.
   - Para deck liberado por anúncio, uma linha extra: "Liberado por mais 3 rodadas".
 - Ações, quando o deck está **bloqueado**:
-  - Primário: "▶ Ver 1 anúncio e jogar 5 rodadas". Ele chama `onWatchAdAndPlay`.
+  - Primário: "Ver 1 anúncio e jogar 5 rodadas". Ele chama `onWatchAdAndPlay`.
   - Durante o carregamento, o rótulo vira "Carregando anúncio…" e o botão fica desabilitado.
   - Na espera entre anúncios, o rótulo vira "Próximo anúncio em 2:13" (contagem por segundo) e o botão fica desabilitado.
   - Secundário: "Liberar todos os decks", que chama `onUnlockAll`.
