@@ -17,7 +17,7 @@ import {
   type SurveyAppearance,
 } from 'posthog-react-native';
 
-import { initializeGoogleMobileAds } from '@/lib/admob';
+import { gatherAdsConsent, initializeGoogleMobileAds } from '@/lib/admob';
 import { t } from '@/lib/i18n';
 import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
@@ -118,6 +118,7 @@ export default function RootLayout() {
     async function bootstrap() {
       void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
 
+      // Consent (Google UMP) is gathered inside initializeGoogleMobileAds, before the SDK starts.
       if (Platform.OS !== 'ios') {
         await initializeGoogleMobileAds();
 
@@ -128,6 +129,9 @@ export default function RootLayout() {
       }
 
       await waitForAppToBecomeActive();
+
+      // Google recommends the UMP consent form before the ATT prompt.
+      await gatherAdsConsent();
 
       const currentPermission = await getTrackingPermissionsAsync();
       if (currentPermission.status === PermissionStatus.UNDETERMINED) {

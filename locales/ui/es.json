@@ -15,7 +15,8 @@
       "categories": "Ver categorías",
       "removeAds": "Quitar anuncios",
       "passTimeLeft": "Premium · quedan %{time}",
-      "premiumActive": "Premium activo"
+      "premiumActive": "Premium activo",
+      "privacyOptions": "Privacidad y anuncios"
     },
     "categories": {
       "eyebrow": "Selección de modos",

@@ -49,6 +49,18 @@ export const revenueCatConfig = {
   },
 } as const;
 
+/**
+ * Google Play can report one-time products as "<productId>:<purchaseOptionId>",
+ * so a configured id also matches its suffixed form.
+ */
+function matchesProductId(storeProductId: string | null | undefined, productId: string) {
+  if (!storeProductId || !productId) {
+    return false;
+  }
+
+  return storeProductId === productId || storeProductId.startsWith(`${productId}:`);
+}
+
 type PurchaseResult = {
   customerInfo: CustomerInfo | null;
   success: boolean;
@@ -108,13 +120,15 @@ function isExpoGo() {
 function hasLifetimeProductAccess(customerInfo: CustomerInfo | null) {
   const activeEntitlement = customerInfo?.entitlements.active[revenueCatConfig.entitlementId];
 
-  if (activeEntitlement?.productIdentifier === revenueCatConfig.products.lifetime.productId) {
+  const lifetimeProductId = revenueCatConfig.products.lifetime.productId;
+
+  if (matchesProductId(activeEntitlement?.productIdentifier, lifetimeProductId)) {
     return true;
   }
 
   return (
-    customerInfo?.allPurchasedProductIdentifiers.includes(
-      revenueCatConfig.products.lifetime.productId
+    customerInfo?.allPurchasedProductIdentifiers.some((identifier) =>
+      matchesProductId(identifier, lifetimeProductId)
     ) ?? false
   );
 }
@@ -133,7 +147,7 @@ function getLastPass24hPurchaseAt(customerInfo: CustomerInfo | null) {
 
   return customerInfo.nonSubscriptionTransactions.reduce<number | null>(
     (latest, transaction) => {
-      if (transaction.productIdentifier !== productId) {
+      if (!matchesProductId(transaction.productIdentifier, productId)) {
         return latest;
       }
 
@@ -223,11 +237,11 @@ async function buildOfferingsDiagnosticMessage() {
 }
 
 function getProductKey(storeProductId: string): PurchaseProductKey | 'unknown' {
-  if (storeProductId === revenueCatConfig.products.consumable.productId) {
+  if (matchesProductId(storeProductId, revenueCatConfig.products.consumable.productId)) {
     return 'pass_24h';
   }
 
-  if (storeProductId === revenueCatConfig.products.lifetime.productId) {
+  if (matchesProductId(storeProductId, revenueCatConfig.products.lifetime.productId)) {
     return 'lifetime';
   }
 
@@ -316,7 +330,7 @@ function findPackageByProductId(
   return (
     currentOffering.availablePackages.find(
       (item) =>
-        item.product.identifier === productConfig.productId ||
+        matchesProductId(item.product.identifier, productConfig.productId) ||
         item.identifier === productConfig.packageId
     ) ?? null
   );
@@ -600,7 +614,10 @@ export function RevenueCatProvider({ children }: PropsWithChildren) {
         has_lifetime_access: hasLifetimeProductAccess(nextCustomerInfo),
         restored_pass_24h: nextCustomerInfo.nonSubscriptionTransactions.some(
           (transaction) =>
-            transaction.productIdentifier === revenueCatConfig.products.consumable.productId
+            matchesProductId(
+              transaction.productIdentifier,
+              revenueCatConfig.products.consumable.productId
+            )
         ),
       });
 

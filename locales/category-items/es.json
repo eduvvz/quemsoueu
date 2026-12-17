@@ -299,7 +299,7 @@
       },
       "movies_tv_82": {
         "name": "Breaking Bad",
-        "description": "Drama criminal sobre un profesor en el mundo de las drogas."
+        "description": "Drama criminal sobre un profesor de química que se convierte en un peligroso criminal."
       },
       "movies_tv_83": {
         "name": "Friends",
@@ -2982,8 +2982,8 @@
         "description": "Prepara bebidas de café."
       },
       "professions_43": {
-        "name": "Barman",
-        "description": "Sirve bebidas en un bar."
+        "name": "Cartero",
+        "description": "Entrega cartas y paquetes."
       },
       "professions_44": {
         "name": "Camarero",
@@ -3746,8 +3746,8 @@
         "description": "Marca global de entrega de pizza."
       },
       "famous_brands_58": {
-        "name": "Heineken",
-        "description": "Marca internacional de cerveza."
+        "name": "Lacoste",
+        "description": "Marca francesa de ropa con logo de cocodrilo."
       },
       "famous_brands_59": {
         "name": "Red Bull",
@@ -4689,7 +4689,7 @@
       },
       "brazilian_personalities_38": {
         "name": "Wagner Moura",
-        "description": "Actor brasileño de Tropa de Elite y Narcos."
+        "description": "Actor brasileño de Tropa de Élite y El agente secreto."
       },
       "brazilian_personalities_39": {
         "name": "Lázaro Ramos",

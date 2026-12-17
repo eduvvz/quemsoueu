@@ -4,6 +4,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
+import {
+  gatherAdsConsent,
+  isAdsPrivacyOptionsRequired,
+  showAdsPrivacyOptionsForm,
+} from '@/lib/admob';
 import { categories } from '@/lib/category-access';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
@@ -40,6 +45,7 @@ export default function HomeScreen() {
     unlock24hPass,
   } = useMonetization();
   const [, setPassClockTick] = useState(0);
+  const [isPrivacyOptionsRequired, setIsPrivacyOptionsRequired] = useState(false);
   const showsPassTimeLeft = hasActivePass && !lifetimeUnlocked && passExpiresAt !== null;
 
   useEffect(() => {
@@ -51,6 +57,23 @@ export default function HomeScreen() {
 
     return () => clearInterval(timer);
   }, [showsPassTimeLeft]);
+
+  // Users in regions with ad consent rules (EEA, UK, Switzerland) must be able to change it.
+  useEffect(() => {
+    let isCancelled = false;
+
+    void gatherAdsConsent()
+      .then(() => isAdsPrivacyOptionsRequired())
+      .then((isRequired) => {
+        if (!isCancelled) {
+          setIsPrivacyOptionsRequired(isRequired);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   let premiumPillLabel = t('app.home.removeAds');
 
@@ -187,6 +210,16 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
             <Text style={styles.secondaryButtonText}>{t('app.home.categories')}</Text>
           </Pressable>
+
+          {isPrivacyOptionsRequired ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => void showAdsPrivacyOptionsForm()}
+              style={({ pressed }) => [styles.privacyLink, pressed && styles.pressed]}>
+              <Text style={styles.privacyLinkText}>{t('app.home.privacyOptions')}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -402,6 +435,17 @@ const styles = StyleSheet.create({
   actions: {
     zIndex: 1,
     gap: 12,
+  },
+  privacyLink: {
+    alignSelf: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  privacyLinkText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   primaryButton: {
     minHeight: 72,
