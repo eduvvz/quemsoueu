@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "generate:category-items": "tsx scripts/generate-category-items.ts"
+    "generate:category-items": "tsx scripts/generate-category-items.ts",
+    "generate:sounds": "tsx scripts/generate-sounds.ts"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5",
