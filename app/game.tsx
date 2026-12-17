@@ -20,6 +20,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FirstRunTutorial } from '@/components/FirstRunTutorial';
+import { GameButton } from '@/components/ui/GameButton';
+import { GameText } from '@/components/ui/GameText';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { toTrackingStatus, TrackingPrePrompt } from '@/components/TrackingPrePrompt';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
@@ -41,6 +43,7 @@ import {
   saveBackgroundRoundSnapshot,
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
+import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
 import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
@@ -220,7 +223,6 @@ export default function GameScreen() {
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
   const isLandscape = devicePosture === 'landscape';
-  const isCompactPortrait = !isLandscape && screenWidth < 390;
   const totalTimeInSeconds = TIME_MODES[selectedTimeMode];
   const selectedCategoryIds = useMemo(
     () => (params.categories ? params.categories.split(',').filter(Boolean) : []),
@@ -267,8 +269,6 @@ export default function GameScreen() {
   const contentTranslateY = useRef(new Animated.Value(0)).current;
   const itemOpacity = useRef(new Animated.Value(1)).current;
   const itemTranslateX = useRef(new Animated.Value(0)).current;
-  const pointOpacity = useRef(new Animated.Value(0)).current;
-  const pointTranslateY = useRef(new Animated.Value(10)).current;
   const tutorialOpacity = useRef(new Animated.Value(0)).current;
   const confettiProgress = useRef(
     Array.from({ length: CONFETTI_PARTICLE_COUNT }, () => new Animated.Value(0))
@@ -301,8 +301,9 @@ export default function GameScreen() {
   // Cards on screen and the timer running: the only state without the × button.
   const isRoundLive =
     isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused;
-  const feedbackColor = feedbackTone === 'correct' ? '#22C55E' : '#EF4444';
-  const progressText = hasItems ? `${currentIndex + 1}/${items.length}` : '--';
+  const areControlsDisabled =
+    isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive;
+  const feedbackColor = feedbackTone === 'correct' ? theme.colors.correct : theme.colors.pass;
   const timerProgress = timeLeft / totalTimeInSeconds;
   const isFinalCountdown = isRoundActive && timeLeft <= FINAL_COUNTDOWN_SECONDS && !isFinished;
   const isUrgentCountdown = isRoundActive && timeLeft <= URGENT_COUNTDOWN_SECONDS && !isFinished;
@@ -883,34 +884,6 @@ export default function GameScreen() {
     });
   }
 
-  function animatePointPop() {
-    pointOpacity.setValue(0);
-    pointTranslateY.setValue(10);
-
-    Animated.parallel([
-      Animated.sequence([
-        Animated.timing(pointOpacity, {
-          toValue: 1,
-          duration: 90,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pointOpacity, {
-          toValue: 0,
-          duration: 380,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.timing(pointTranslateY, {
-        toValue: -22,
-        duration: 470,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }
-
   function animateFeedback(tone: Exclude<FeedbackTone, null>, callback?: () => void) {
     setFeedbackTone(tone);
     if (tone === 'correct') {
@@ -1037,7 +1010,6 @@ export default function GameScreen() {
       });
     }
     animateFeedback('correct', () => {
-      animatePointPop();
       setScore((current) => current + 1);
       setCorrectItems((current) => [...current, itemName]);
       goToNextItem();
@@ -1084,8 +1056,6 @@ export default function GameScreen() {
     flashOpacity.setValue(0);
     contentScale.setValue(1);
     contentTranslateY.setValue(0);
-    pointOpacity.setValue(0);
-    pointTranslateY.setValue(10);
     confettiProgress.forEach((progress) => {
       progress.stopAnimation();
       progress.setValue(0);
@@ -1279,17 +1249,6 @@ export default function GameScreen() {
           paddingBottom: insets.bottom + (isLandscape ? 12 : 20),
         },
       ]}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.feedbackOverlay,
-          {
-            backgroundColor: feedbackColor,
-            opacity: flashOpacity,
-          },
-        ]}
-      />
-
       {isConfettiVisible ? (
         <View pointerEvents="none" style={styles.confettiOverlay}>
           {confettiParticles.map((particle, index) => {
@@ -1337,91 +1296,32 @@ export default function GameScreen() {
         <View
           style={[
             styles.hud,
-            isCompactPortrait && styles.hudCompact,
             isLandscape && styles.hudLandscape,
-            // Clears the × button; mirrored on the right so the timer stays centered.
+            // Clears the × button; mirrored on the right so the row stays centered.
             { paddingLeft: insets.left + 44, paddingRight: insets.right + 44 },
           ]}>
-          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-            <Text
-              style={styles.hudLabel}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.72}>
-              {t('app.game.scoreLabel')}
-            </Text>
-            <Text
-              style={styles.hudValue}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}>
-              {score}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.timerContainer,
-              isCompactPortrait && styles.timerContainerCompact,
-              isFinalCountdown && styles.timerDanger,
-              isFeedbackActive && styles.timerFeedback,
-            ]}>
-            <Text
+          <View style={styles.timerBarTrack}>
+            <View
               style={[
-                styles.timer,
-                isFinalCountdown && styles.timerDangerText,
-                isFeedbackActive && styles.inverseText,
+                styles.timerBarFill,
+                isFinalCountdown && styles.timerBarFillDanger,
+                { width: `${Math.max(timerProgress, 0) * 100}%` },
               ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.78}>
+            />
+          </View>
+          <View style={styles.hudRow}>
+            <GameText variant="label" tone="muted" style={styles.tabular}>
               {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
-            </Text>
-            {isFeedbackActive ? (
-              <Text
-                style={[
-                  styles.feedbackText,
-                  styles.feedbackTextActive,
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.72}>
-                {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
-              </Text>
+            </GameText>
+            {isOrientationBlocked || isAppPaused ? (
+              <GameText variant="label" tone="accent">
+                {t('app.game.paused')}
+              </GameText>
             ) : null}
-            <View style={styles.timerBarTrack}>
-              <View
-                style={[
-                  styles.timerBarFill,
-                  isFinalCountdown && styles.timerBarFillDanger,
-                  { width: `${Math.max(timerProgress, 0) * 100}%` },
-                ]}
-              />
-            </View>
+            <GameText variant="label" tone="muted">
+              {t('app.game.scoreCount', { count: score })}
+            </GameText>
           </View>
-
-          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-            <Text
-              style={styles.hudLabel}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.72}>
-              {t('app.game.deckLabel')}
-            </Text>
-            <Text
-              style={styles.hudValue}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}>
-              {progressText}
-            </Text>
-          </View>
-
-          {isOrientationBlocked || isAppPaused ? (
-            <View style={styles.pausedBadge}>
-              <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
-            </View>
-          ) : null}
         </View>
       ) : null}
 
@@ -1503,7 +1403,7 @@ export default function GameScreen() {
             </View>
           </View>
         ) : isResumeCountingDown || isAppPaused ? (
-          <View style={styles.hiddenPromptStage} />
+          <View />
         ) : isOrientationBlocked ? (
           <View style={styles.orientationWarning}>
             <Image
@@ -1511,73 +1411,52 @@ export default function GameScreen() {
               style={styles.orientationWarningImage}
               resizeMode="contain"
             />
-            <Text style={styles.orientationWarningTitle}>
+            <GameText variant="title" style={styles.centered}>
               {t('app.game.tiltHintPortraitTitle')}
-            </Text>
-            <Text style={styles.orientationWarningDescription}>
+            </GameText>
+            <GameText tone="muted" style={styles.centered}>
               {t('app.game.tiltHintPortrait')}
-            </Text>
+            </GameText>
             {isPracticeRound ? (
-              <Pressable
+              <GameButton
+                variant="link"
+                label={t('app.game.firstRun.skipPractice')}
                 onPress={skipTutorial}
-                style={({ pressed }) => [styles.practiceSkipButton, pressed && styles.buttonPressed]}>
-                <Text style={styles.practiceSkipText}>{t('app.game.firstRun.skipPractice')}</Text>
-              </Pressable>
+              />
             ) : null}
           </View>
         ) : (
-          <View style={[styles.itemContent, isLandscape && styles.itemContentLandscape]}>
-            <View style={styles.stageTapTarget}>
-              <Animated.View
-                style={[
-                  styles.stageCard,
-                  isLandscape && styles.stageCardLandscape,
-                  isFeedbackActive && styles.stageCardFeedback,
-                  {
-                    opacity: itemOpacity,
-                    transform: [{ translateX: itemTranslateX }],
-                  },
-                ]}>
-                <Text style={[styles.stageKicker, isLandscape && styles.stageKickerLandscape]}>
-                  {t('app.game.currentPrompt')}
-                </Text>
-                <Text
-                  style={[
-                    styles.nameText,
-                    isLandscape && styles.nameTextLandscape,
-                    isFeedbackActive && styles.inverseText,
-                  ]}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.62}
-                  numberOfLines={isLandscape ? 2 : 3}>
-                  {currentItem ? t(currentItem.nameKey) : t('app.game.empty')}
-                </Text>
-                {currentItem ? (
-                  <Text
-                    style={[
-                      styles.descriptionText,
-                      isLandscape && styles.descriptionTextLandscape,
-                      isFeedbackActive && styles.inverseSubtext,
-                    ]}
-                    numberOfLines={isLandscape ? 2 : 3}>
-                    {t(currentItem.descriptionKey)}
-                  </Text>
-                ) : null}
-                <Animated.Text
-                  pointerEvents="none"
-                  style={[
-                    styles.pointPop,
-                    {
-                      opacity: pointOpacity,
-                      transform: [{ translateY: pointTranslateY }],
-                    },
-                  ]}>
-                  +1
-                </Animated.Text>
-              </Animated.View>
-            </View>
-          </View>
+          <Animated.View
+            style={[
+              styles.stage,
+              { opacity: itemOpacity, transform: [{ translateX: itemTranslateX }] },
+            ]}>
+            <GameText
+              variant="word"
+              tone="accent"
+              style={styles.word}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+              numberOfLines={isLandscape ? 2 : 3}>
+              {currentItem ? t(currentItem.nameKey) : t('app.game.empty')}
+            </GameText>
+            {currentItem ? (
+              <GameText tone="muted" numberOfLines={1} style={styles.centered}>
+                {t(currentItem.descriptionKey)}
+              </GameText>
+            ) : null}
+          </Animated.View>
         )}
+      </Animated.View>
+
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.feedbackOverlay, { backgroundColor: feedbackColor, opacity: flashOpacity }]}>
+        {feedbackTone ? (
+          <GameText variant="display" tone="onAccent" style={styles.centered}>
+            {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
+          </GameText>
+        ) : null}
       </Animated.View>
 
       {isTutorialVisible ? (
@@ -1588,8 +1467,12 @@ export default function GameScreen() {
             { bottom: insets.bottom + 12, opacity: tutorialOpacity },
           ]}>
           <View style={styles.tutorialPanel}>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialDown')}</Text>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialUp')}</Text>
+            <GameText variant="label" style={styles.centered}>
+              {t('app.game.tutorialDown')}
+            </GameText>
+            <GameText variant="label" style={styles.centered}>
+              {t('app.game.tutorialUp')}
+            </GameText>
           </View>
         </Animated.View>
       ) : null}
@@ -1604,10 +1487,12 @@ export default function GameScreen() {
 
       {resumeCountdown !== null ? (
         <View pointerEvents="none" style={styles.resumeCountdownOverlay}>
-          <View style={styles.resumeCountdownPanel}>
-            <Text style={styles.resumeCountdownNumber}>{resumeCountdown}</Text>
-            <Text style={styles.resumeCountdownLabel}>{t('app.game.resumeCountdown')}</Text>
-          </View>
+          <GameText variant="display" tone="accent">
+            {resumeCountdown}
+          </GameText>
+          <GameText variant="label" tone="muted">
+            {t('app.game.resumeCountdown')}
+          </GameText>
         </View>
       ) : null}
 
@@ -1620,9 +1505,9 @@ export default function GameScreen() {
           style={({ pressed }) => [
             styles.closeButton,
             { top: insets.top + 8, left: insets.left + 12 },
-            pressed && styles.buttonPressed,
+            pressed && styles.closeButtonPressed,
           ]}>
-          <Text style={styles.closeButtonText}>×</Text>
+          <GameText variant="heading">×</GameText>
         </Pressable>
       ) : null}
 
@@ -1654,55 +1539,22 @@ export default function GameScreen() {
             </Pressable>
           </View>
         ) : (
-          <View style={styles.gameActions}>
-            <Text style={[styles.tiltHint, isFeedbackActive && styles.inverseSubtext]}>
-              {t(isLandscape ? 'app.game.tiltHint' : 'app.game.tiltHintPortrait')}
-            </Text>
-            <View style={[styles.actions, isLandscape && styles.actionsLandscape]}>
-              <Pressable
-                disabled={
-                  isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive
-                }
-                onPress={handleCorrect}
-                style={({ pressed }) => [
-                  styles.correctButton,
-                  isLandscape && styles.actionButtonLandscape,
-                  (isOrientationBlocked || isAppPaused || isResumeCountingDown) &&
-                    styles.disabledButton,
-                  isFeedbackActive && styles.inverseButton,
-                  pressed && styles.buttonPressed,
-                ]}>
-                <Text
-                  style={[
-                    styles.primaryButtonText,
-                    isFeedbackActive && styles.inverseButtonText,
-                  ]}>
-                  {t('app.game.correct')}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                disabled={
-                  isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive
-                }
-                onPress={handlePass}
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  isLandscape && styles.actionButtonLandscape,
-                  (isOrientationBlocked || isAppPaused || isResumeCountingDown) &&
-                    styles.disabledButton,
-                  isFeedbackActive && styles.inverseButton,
-                  pressed && styles.buttonPressed,
-                ]}>
-                <Text
-                  style={[
-                    styles.secondaryButtonText,
-                    isFeedbackActive && styles.inverseButtonText,
-                  ]}>
-                  {t('app.game.pass')}
-                </Text>
-              </Pressable>
-            </View>
+          <View style={[styles.gameActions, isLandscape && styles.gameActionsLandscape]}>
+            <GameButton
+              size="md"
+              label={t('app.game.correct')}
+              onPress={handleCorrect}
+              disabled={areControlsDisabled}
+              style={styles.actionButton}
+            />
+            <GameButton
+              size="md"
+              variant="secondary"
+              label={t('app.game.pass')}
+              onPress={handlePass}
+              disabled={areControlsDisabled}
+              style={styles.actionButton}
+            />
           </View>
         )}
       </View>
@@ -1734,156 +1586,141 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111827',
-    paddingHorizontal: 20,
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.space.xl,
   },
+
+  centered: {
+    textAlign: 'center',
+  },
+
+  tabular: {
+    fontVariant: ['tabular-nums'],
+  },
+
   hud: {
     zIndex: 1,
     width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+    gap: theme.space.sm,
   },
-  hudCompact: {
-    gap: 6,
-  },
+
   hudLandscape: {
     maxWidth: 860,
     alignSelf: 'center',
   },
-  hudPill: {
-    flex: 1,
-    flexShrink: 1,
-    maxWidth: 112,
-    minWidth: 86,
-    minHeight: 62,
+
+  hudRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    justifyContent: 'space-between',
+    gap: theme.space.md,
   },
-  hudPillCompact: {
-    maxWidth: 82,
-    minWidth: 0,
-    minHeight: 56,
-    borderRadius: 16,
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-  },
-  hudLabel: {
-    color: 'rgba(255, 255, 255, 0.62)',
-    fontSize: 10,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    textAlign: 'center',
-    width: '100%',
-  },
-  hudValue: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
-    textAlign: 'center',
-    width: '100%',
-  },
-  timerContainer: {
-    flex: 1.26,
-    flexShrink: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 116,
-    maxWidth: 150,
-    minHeight: 70,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 248, 234, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    elevation: 9,
-  },
-  timerContainerCompact: {
-    minWidth: 0,
-    maxWidth: 116,
-    minHeight: 58,
-    borderRadius: 18,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  timerFeedback: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-  },
-  timerDanger: {
-    backgroundColor: 'rgba(239, 68, 68, 0.18)',
-    borderWidth: 2,
-    borderColor: '#EF4444',
-  },
-  timer: {
-    fontSize: 31,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    width: '100%',
-  },
-  timerDangerText: {
-    color: '#FEE2E2',
-  },
+
   timerBarTrack: {
-    width: '100%',
-    height: 5,
+    height: 6,
     overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    marginTop: 4,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surface,
   },
+
   timerBarFill: {
     height: '100%',
-    borderRadius: 999,
-    backgroundColor: '#22C55E',
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.accent,
   },
+
   timerBarFillDanger: {
-    backgroundColor: '#EF4444',
+    backgroundColor: theme.colors.pass,
   },
-  feedbackText: {
-    marginTop: -2,
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
+
+  stage: {
+    width: '100%',
+    maxWidth: 900,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.space.md,
+    paddingHorizontal: theme.space.md,
+  },
+
+  word: {
+    width: '100%',
     textAlign: 'center',
+  },
+
+  orientationWarning: {
+    width: '100%',
+    maxWidth: 520,
+    alignItems: 'center',
+    gap: theme.space.md,
+  },
+
+  orientationWarningImage: {
+    width: '100%',
+    maxWidth: 320,
+    height: 220,
+  },
+
+  gameActions: {
+    gap: theme.space.md,
+  },
+
+  gameActionsLandscape: {
+    flexDirection: 'row',
     width: '100%',
   },
-  feedbackTextActive: {
-    color: '#FFFFFF',
+
+  actionButton: {
+    flex: 1,
   },
-  pausedBadge: {
+
+  tutorialOverlay: {
     position: 'absolute',
-    bottom: -28,
-    alignSelf: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#F97316',
+    right: theme.space.md,
+    left: theme.space.md,
+    zIndex: 5,
+    alignItems: 'center',
   },
-  pausedBadgeText: {
-    fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    color: '#FFFFFF',
+
+  tutorialPanel: {
+    gap: theme.space.xs,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.md,
   },
-  inverseText: {
-    color: '#FFFFFF',
+
+  closeButton: {
+    position: 'absolute',
+    zIndex: 20,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surface,
   },
+
+  closeButtonPressed: {
+    backgroundColor: theme.colors.surfaceRaised,
+  },
+
+  resumeCountdownOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.space.xs,
+    backgroundColor: theme.colors.overlay,
+  },
+
+  feedbackOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.xl,
+  },
+
   content: {
     zIndex: 1,
     flex: 1,
@@ -1894,110 +1731,6 @@ const styles = StyleSheet.create({
   contentLandscape: {
     justifyContent: 'center',
     paddingVertical: 6,
-  },
-  itemContent: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  itemContentLandscape: {
-    maxWidth: 900,
-  },
-  stageTapTarget: {
-    width: '100%',
-  },
-  hiddenPromptStage: {
-    width: '100%',
-    maxWidth: 900,
-    minHeight: 154,
-    borderRadius: 26,
-    backgroundColor: 'rgba(11, 18, 32, 0.68)',
-    borderWidth: 2,
-    borderColor: 'rgba(250, 204, 21, 0.28)',
-  },
-  stageCard: {
-    width: '100%',
-    minHeight: 310,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    borderRadius: 30,
-    backgroundColor: '#1F2937',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 18,
-    paddingVertical: 26,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.25,
-    shadowRadius: 28,
-    elevation: 20,
-  },
-  stageCardLandscape: {
-    minHeight: 172,
-    borderRadius: 26,
-    backgroundColor: '#0B1220',
-    borderColor: '#F97316',
-    gap: 6,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    shadowColor: '#F97316',
-    shadowOpacity: 0.18,
-  },
-  stageCardFeedback: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-  },
-  stageKicker: {
-    overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: '#F97316',
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    textTransform: 'uppercase',
-  },
-  stageKickerLandscape: {
-    fontSize: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  pointPop: {
-    position: 'absolute',
-    top: 26,
-    right: 28,
-    color: '#22C55E',
-    fontSize: 34,
-    fontWeight: '900',
-  },
-  nameText: {
-    width: '100%',
-    fontSize: 66,
-    lineHeight: 70,
-    fontWeight: '900',
-    textAlign: 'center',
-    color: '#FFFFFF',
-  },
-  nameTextLandscape: {
-    fontSize: 56,
-    lineHeight: 60,
-  },
-  descriptionText: {
-    maxWidth: 360,
-    fontSize: 18,
-    lineHeight: 25,
-    fontWeight: '700',
-    textAlign: 'center',
-    color: 'rgba(255, 255, 255, 0.74)',
-  },
-  descriptionTextLandscape: {
-    maxWidth: 680,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  inverseSubtext: {
-    color: 'rgba(255, 255, 255, 0.92)',
   },
   resultContainer: {
     alignItems: 'center',
@@ -2017,36 +1750,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-  },
-  orientationWarning: {
-    width: '100%',
-    maxWidth: 520,
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 24,
-    paddingVertical: 28,
-    borderRadius: 28,
-    backgroundColor: '#1F2937',
-    borderWidth: 2,
-    borderColor: '#F97316',
-  },
-  orientationWarningImage: {
-    width: '100%',
-    maxWidth: 320,
-    height: 220,
-  },
-  orientationWarningTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-    color: '#FFFFFF',
-  },
-  orientationWarningDescription: {
-    fontSize: 17,
-    lineHeight: 26,
-    fontWeight: '700',
-    textAlign: 'center',
-    color: 'rgba(255, 255, 255, 0.72)',
   },
   resultTitle: {
     fontSize: 34,
@@ -2149,19 +1852,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
   },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  gameActions: {
-    gap: 12,
-  },
-  actionsLandscape: {
-    width: '100%',
-  },
-  actionButtonLandscape: {
-    minHeight: 50,
-  },
   bottomArea: {
     zIndex: 1,
     width: '100%',
@@ -2191,19 +1881,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#FACC15',
   },
-  correctButton: {
-    flex: 1,
-    minHeight: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: '#22C55E',
-    shadowColor: '#22C55E',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.24,
-    shadowRadius: 16,
-    elevation: 10,
-  },
   secondaryButton: {
     flex: 1,
     minHeight: 64,
@@ -2221,11 +1898,6 @@ const styles = StyleSheet.create({
   disabledButton: {
     opacity: 0.5,
   },
-  inverseButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-  },
   primaryButtonText: {
     fontSize: 18,
     fontWeight: '900',
@@ -2236,110 +1908,8 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#FFFFFF',
   },
-  tiltHint: {
-    textAlign: 'center',
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '800',
-    color: 'rgba(255, 255, 255, 0.62)',
-  },
-  inverseButtonText: {
-    color: '#FFFFFF',
-  },
-  practiceSkipButton: {
-    marginTop: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.32)',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  practiceSkipText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-  },
   // Above the 3-2-1 overlay (zIndex 4) and anchored to the bottom edge, so it never
   // overlaps the centered countdown panel (~140pt tall) even on 320pt-tall landscape.
-  tutorialOverlay: {
-    position: 'absolute',
-    right: 12,
-    left: 12,
-    zIndex: 5,
-    alignItems: 'center',
-  },
-  tutorialPanel: {
-    width: '100%',
-    maxWidth: 680,
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 18,
-    backgroundColor: 'rgba(17, 24, 39, 0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  tutorialText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
-    lineHeight: 16,
-    textAlign: 'center',
-  },
-  closeButton: {
-    position: 'absolute',
-    zIndex: 20,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: 'rgba(17, 24, 39, 0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-  },
-  closeButtonText: {
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: '700',
-  },
-  resumeCountdownOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(17, 24, 39, 0.48)',
-  },
-  resumeCountdownPanel: {
-    minWidth: 150,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    backgroundColor: 'rgba(11, 18, 32, 0.94)',
-    borderWidth: 2,
-    borderColor: '#FACC15',
-    paddingHorizontal: 26,
-    paddingVertical: 18,
-  },
-  resumeCountdownNumber: {
-    color: '#FACC15',
-    fontSize: 74,
-    fontWeight: '900',
-    lineHeight: 80,
-  },
-  resumeCountdownLabel: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '900',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  feedbackOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 0,
-  },
   confettiOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 4,

@@ -49,16 +49,14 @@
       "passLabel": "Passes",
       "correctDetails": "Correct",
       "noCorrect": "No correct answers",
-      "deckLabel": "Deck",
       "currentPrompt": "Who am I?",
-      "feedbackCorrect": "Point",
+      "feedbackCorrect": "Got it!",
       "feedbackPass": "Pass",
       "empty": "No items found.",
       "paused": "Paused",
       "tutorialDown": "Lower your head to score",
       "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
-      "tiltHint": "Lower your head if you got it, raise it to pass. Or use the buttons.",
       "tiltHintPortraitTitle": "Hold your phone horizontally",
       "tiltHintPortrait": "Turn your phone to continue.",
       "firstRun": {
@@ -74,7 +72,8 @@
       "nextPlayer": "Next player",
       "changeDeck": "Change deck",
       "close": "Close",
-      "noPasses": "No passes"
+      "noPasses": "No passes",
+      "scoreCount": "%{count} correct"
     },
     "premium": {
       "offerBadge": "UPGRADE",
