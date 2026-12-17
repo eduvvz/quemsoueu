@@ -1160,7 +1160,7 @@ export default function GameScreen() {
   function performNewMatch() {
     router.dismissAll();
     router.replace({
-      pathname: '/categories',
+      pathname: '/',
       params: {
         from: 'round_end',
       },

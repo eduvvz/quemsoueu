@@ -1,18 +1,7 @@
 {
   "app": {
-    "navigation": {
-      "back": "Volver",
-      "categories": "Categorías"
-    },
     "home": {
       "logo": "¿Quién soy?",
-      "badge": "Ronda de fiesta",
-      "title": "Adivina rápido. Pasa más rápido.",
-      "subtitle": "Elige modos, levanta el teléfono y deja que el grupo juegue.",
-      "previewWord": "Estrella de cine",
-      "start": "Jugar ahora",
-      "startHint": "Decks gratis, ronda de 90 segundos",
-      "categories": "Ver categorías",
       "removeAds": "Quitar anuncios",
       "passTimeLeft": "Premium · quedan %{time}",
       "premiumActive": "Premium activo",
@@ -28,28 +17,6 @@
       "mixName": "Mezclar todo",
       "mixDescription": "Cartas de todos los mazos que tienes liberados.",
       "lockedA11y": "%{name}, bloqueado"
-    },
-    "categories": {
-      "eyebrow": "Selección de modos",
-      "title": "Arma la siguiente ronda",
-      "subtitle": "Mezcla decks gratis y premium para preparar la fiesta rápido.",
-      "advance": "Iniciar ronda",
-      "actionHint": "Listo con al menos un modo",
-      "badges": {
-        "free": "Gratis",
-        "free_today": "Gratis hoy",
-        "locked": "Premium",
-        "ad_session": "Desbloqueado",
-        "pass_24h": "Desbloqueado",
-        "lifetime": "Tuyo",
-        "selected": "Elegido"
-      },
-      "selection": {
-        "empty": "Ningún modo seleccionado",
-        "one": "1 modo seleccionado",
-        "other": "%{count} modos seleccionados"
-      },
-      "lockedNotice": "Juega primero una partida gratis. Después podrás desbloquear los decks Premium."
     },
     "game": {
       "pass": "Pasar",

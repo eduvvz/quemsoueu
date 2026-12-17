@@ -1,4 +1,29 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import { i18n } from '../lib/i18n';
+
+describe('tela de Categorias removida', () => {
+  test.each(['pt', 'en', 'es'])('%s não tem mais os textos antigos', (locale) => {
+    for (const key of [
+      'app.categories.title',
+      'app.home.startHint',
+      'app.home.previewWord',
+      'app.navigation.categories',
+    ]) {
+      expect(i18n.t(key, { locale })).toMatch(/^\[missing/);
+    }
+  });
+
+  test.each(['app/game.tsx', 'app/index.tsx', 'app/_layout.tsx'])(
+    '%s não aponta para /categories',
+    (file) => {
+      const source = readFileSync(join(__dirname, '..', file), 'utf8');
+
+      expect(source).not.toMatch(/['"]\/categories['"]|name="categories"/);
+    }
+  );
+});
 
 const NEW_KEYS = [
   'app.home.pace',

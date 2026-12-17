@@ -168,13 +168,6 @@ export default function RootLayout() {
                   <RevenueCatEntitlementBridge />
                   <Stack>
                     <Stack.Screen name="index" options={{ headerShown: false }} />
-                    <Stack.Screen
-                      name="categories"
-                      options={{
-                        headerShown: false,
-                        title: t('app.navigation.categories'),
-                      }}
-                    />
                     <Stack.Screen name="game" options={{ headerShown: false }} />
                   </Stack>
                   <StatusBar style="light" />

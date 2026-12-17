@@ -1,18 +1,7 @@
 {
   "app": {
-    "navigation": {
-      "back": "Back",
-      "categories": "Categories"
-    },
     "home": {
       "logo": "Who Am I?",
-      "badge": "Party round",
-      "title": "Guess fast. Pass faster.",
-      "subtitle": "Pick a deck, hold the phone up, and let the room do the rest.",
-      "previewWord": "Movie Star",
-      "start": "Play now",
-      "startHint": "Free decks, 90-second round",
-      "categories": "Browse categories",
       "removeAds": "Remove ads",
       "passTimeLeft": "Premium · %{time} left",
       "premiumActive": "Premium active",
@@ -28,28 +17,6 @@
       "mixName": "Mix everything",
       "mixDescription": "Cards from every deck you have unlocked.",
       "lockedA11y": "%{name}, locked"
-    },
-    "categories": {
-      "eyebrow": "Mode select",
-      "title": "Build the next round",
-      "subtitle": "Mix free and premium decks for a fast party setup.",
-      "advance": "Start round",
-      "actionHint": "Ready when at least one mode is selected",
-      "badges": {
-        "free": "Free",
-        "free_today": "Free today",
-        "locked": "PRO",
-        "ad_session": "Session",
-        "pass_24h": "Pass",
-        "lifetime": "Yours",
-        "selected": "On"
-      },
-      "selection": {
-        "empty": "No mode selected",
-        "one": "1 mode selected",
-        "other": "%{count} modes selected"
-      },
-      "lockedNotice": "Play a free game first. Then you can unlock PRO decks."
     },
     "game": {
       "pass": "Pass",
