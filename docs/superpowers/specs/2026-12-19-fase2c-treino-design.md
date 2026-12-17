@@ -66,7 +66,8 @@ Amigos conduzindo o treino, treino que exija os dois gestos, tutorial para quem 
 - Toca `gameFeedback.end()` ao aparecer.
 - Fica `PRACTICE_DONE_MS = 1200` ms. Depois a rodada de verdade começa como hoje (`startRealRoundAfterTutorial`: reinicia a rodada, contagem 3-2-1 e dica do gesto).
 - Enquanto está na tela, gestos e botões não fazem nada.
-- Se a pessoa sair da partida (×) ou o app for para o fundo nesse meio tempo, o temporizador é cancelado.
+- Se a pessoa sair da partida (×), o temporizador é cancelado.
+- Se o app for para o fundo, o temporizador para e recomeça ao voltar, para a tela não ficar presa.
 
 ## 5. Textos (pt, en, es)
 
