@@ -3,8 +3,12 @@ import { Platform } from 'react-native';
 
 const STORAGE_FILE_NAME = 'onboarding.json';
 
+// Bump when the in-game gesture changes, so players who learned the old one get a refresher.
+const CURRENT_GESTURE_VERSION = 2;
+
 type OnboardingState = {
   tutorialDone: boolean;
+  gestureVersion: number;
 };
 
 let cachedState: OnboardingState | null = null;
@@ -22,7 +26,7 @@ function loadState(): OnboardingState {
     return cachedState;
   }
 
-  cachedState = { tutorialDone: false };
+  cachedState = { tutorialDone: false, gestureVersion: 1 };
 
   try {
     const file = getStorageFile();
@@ -30,8 +34,14 @@ function loadState(): OnboardingState {
     if (file?.exists) {
       const parsed: unknown = JSON.parse(file.textSync());
 
-      if (typeof parsed === 'object' && parsed !== null && 'tutorialDone' in parsed) {
-        cachedState.tutorialDone = parsed.tutorialDone === true;
+      if (typeof parsed === 'object' && parsed !== null) {
+        if ('tutorialDone' in parsed) {
+          cachedState.tutorialDone = parsed.tutorialDone === true;
+        }
+
+        if ('gestureVersion' in parsed && typeof parsed.gestureVersion === 'number') {
+          cachedState.gestureVersion = parsed.gestureVersion;
+        }
       }
     }
   } catch (error) {
@@ -46,18 +56,38 @@ export function isTutorialDone() {
   return loadState().tutorialDone;
 }
 
-export function markTutorialDone() {
-  const state = loadState();
-
-  if (state.tutorialDone) {
-    return;
-  }
-
-  state.tutorialDone = true;
-
+function saveState(state: OnboardingState) {
   try {
     getStorageFile()?.write(JSON.stringify(state));
   } catch (error) {
     console.warn('[onboarding] failed to save', error);
   }
+}
+
+export function markTutorialDone() {
+  const state = loadState();
+
+  if (state.tutorialDone && state.gestureVersion >= CURRENT_GESTURE_VERSION) {
+    return;
+  }
+
+  state.tutorialDone = true;
+  state.gestureVersion = CURRENT_GESTURE_VERSION;
+  saveState(state);
+}
+
+/** The saved gesture is older than the current one (also true for new players and veterans). */
+export function needsGestureRefresher() {
+  return loadState().gestureVersion < CURRENT_GESTURE_VERSION;
+}
+
+export function markGestureLearned() {
+  const state = loadState();
+
+  if (state.gestureVersion >= CURRENT_GESTURE_VERSION) {
+    return;
+  }
+
+  state.gestureVersion = CURRENT_GESTURE_VERSION;
+  saveState(state);
 }

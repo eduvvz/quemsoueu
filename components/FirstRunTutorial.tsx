@@ -10,7 +10,7 @@ type FirstRunTutorialProps = {
   onSkip: () => void;
 };
 
-const TILT_DEGREES = 18;
+const TILT_DEGREES = 28;
 
 /** Shown once, before the very first round: how to hold the phone and score or pass. */
 export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: FirstRunTutorialProps) {
@@ -44,10 +44,11 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
     return () => animation.stop();
   }, [tilt]);
 
-  const rotate = tilt.interpolate({
+  const rotateX = tilt.interpolate({
     inputRange: [-1, 1],
     outputRange: [`-${TILT_DEGREES}deg`, `${TILT_DEGREES}deg`],
   });
+  // tilt = 1: head down (correct, screen faces the floor). tilt = -1: head up (pass).
   const correctOpacity = tilt.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: [0.35, 0.35, 1],
@@ -69,13 +70,13 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
 
         <View style={styles.demo}>
           <Animated.Text style={[styles.demoLabel, styles.demoPass, { opacity: passOpacity }]}>
-            {`← ${t('app.game.pass')}`}
+            {`↑ ${t('app.game.pass')}`}
           </Animated.Text>
-          <Animated.View style={[styles.phone, { transform: [{ rotate }] }]}>
+          <Animated.View style={[styles.phone, { transform: [{ perspective: 600 }, { rotateX }] }]}>
             <Text style={styles.phoneText}>{t('app.game.currentPrompt')}</Text>
           </Animated.View>
           <Animated.Text style={[styles.demoLabel, styles.demoCorrect, { opacity: correctOpacity }]}>
-            {`${t('app.game.correct')} →`}
+            {`↓ ${t('app.game.correct')}`}
           </Animated.Text>
         </View>
 
@@ -124,10 +125,8 @@ const styles = StyleSheet.create({
   demo: {
     width: '100%',
     maxWidth: 420,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+    gap: 14,
     paddingVertical: 12,
   },
   demoLabel: {

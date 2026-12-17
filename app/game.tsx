@@ -1,6 +1,7 @@
 import { Accelerometer, DeviceMotion, DeviceMotionOrientation } from 'expo-sensors';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { getTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -14,19 +15,25 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  Vibration,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FirstRunTutorial } from '@/components/FirstRunTutorial';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
+import { toTrackingStatus, TrackingPrePrompt } from '@/components/TrackingPrePrompt';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
 import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
+import { gameFeedback } from '@/lib/game-feedback';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
-import { isTutorialDone, markTutorialDone } from '@/lib/onboarding';
+import {
+  isTutorialDone,
+  markGestureLearned,
+  markTutorialDone,
+  needsGestureRefresher,
+} from '@/lib/onboarding';
 import {
   clearBackgroundRoundSnapshot,
   nextRoundIndexInSession,
@@ -35,15 +42,17 @@ import {
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
+import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
+import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
+
+// ATT is offered at most once per app process, even if the game screen remounts.
+let trackingOfferedThisSession = false;
 
 const TIME_MODES = {
   quick: 60,
   normal: 90,
   party: 120,
 } as const;
-const TILT_TRIGGER_THRESHOLD = 0.58;
-const TILT_NEUTRAL_THRESHOLD = 0.14;
-const TILT_COOLDOWN_MS = 500;
 const DEVICE_MOTION_UPDATE_MS = 100;
 const ACCELEROMETER_UPDATE_MS = 70;
 const PORTRAIT_STABILITY_MS = 300;
@@ -53,6 +62,9 @@ const URGENT_COUNTDOWN_SECONDS = 5;
 const RESUME_COUNTDOWN_SECONDS = 3;
 // The quick gesture hint only shows while the player is still learning.
 const QUICK_HINT_MAX_ROUNDS = 3;
+// The gesture hint stays up through the 3-2-1 and this long into live play, so it is
+// still readable when the first card appears.
+const GESTURE_HINT_LINGER_MS = 1500;
 // Easy, universally known cards for the first-run practice round.
 const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
 const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
@@ -118,29 +130,6 @@ function getScreenOrientationFromDeviceMotion(
   }
 }
 
-function getHorizontalTilt(
-  x: number,
-  y: number,
-  orientation: ScreenOrientation.Orientation
-) {
-  // No Android special case on purpose: Android's accelerometer reports gravity with the
-  // opposite sign of iOS, but it also labels the same landscape pose with the opposite side
-  // (display ROTATION_90 -> LANDSCAPE_RIGHT, where iOS says LeftLandscape). In landscape,
-  // the only posture that triggers tilts, the two flips cancel out.
-  switch (orientation) {
-    case ScreenOrientation.Orientation.PORTRAIT_UP:
-      return x;
-    case ScreenOrientation.Orientation.PORTRAIT_DOWN:
-      return -x;
-    case ScreenOrientation.Orientation.LANDSCAPE_LEFT:
-      return -y;
-    case ScreenOrientation.Orientation.LANDSCAPE_RIGHT:
-      return y;
-    default:
-      return x;
-  }
-}
-
 function toRoundSource(value: string | undefined): RoundSource {
   return value === 'quick_start' || value === 'new_match' ? value : 'categories';
 }
@@ -160,69 +149,6 @@ function formatTime(totalSeconds: number) {
   const seconds = (totalSeconds % 60).toString().padStart(2, '0');
 
   return `${minutes}:${seconds}`;
-}
-
-function playTone(frequency: number, endFrequency: number, duration: number, wave: OscillatorType) {
-  if (Platform.OS !== 'web') {
-    return;
-  }
-
-  const audioContextConstructor =
-    (globalThis as typeof globalThis & {
-      AudioContext?: typeof AudioContext;
-      webkitAudioContext?: typeof AudioContext;
-    }).AudioContext ??
-    (globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
-
-  if (!audioContextConstructor) {
-    return;
-  }
-
-  const audioContext = new audioContextConstructor();
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-  const now = audioContext.currentTime;
-
-  oscillator.type = wave;
-  oscillator.frequency.setValueAtTime(frequency, now);
-  oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration * 0.75);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
-  oscillator.start(now);
-  oscillator.stop(now + duration + 0.01);
-}
-
-function playFeedbackSound(tone: Exclude<FeedbackTone, null>) {
-  playTone(
-    tone === 'correct' ? 880 : 220,
-    tone === 'correct' ? 1320 : 160,
-    0.16,
-    tone === 'correct' ? 'sine' : 'triangle'
-  );
-}
-
-function playCountdownSound(isUrgent: boolean) {
-  playTone(isUrgent ? 740 : 520, isUrgent ? 820 : 560, isUrgent ? 0.08 : 0.06, 'square');
-}
-
-function playRoundCompleteSound() {
-  playTone(660, 1180, 0.18, 'sine');
-  setTimeout(() => playTone(880, 1480, 0.2, 'triangle'), 130);
-}
-
-function vibrateRoundComplete() {
-  if (Platform.OS === 'ios') {
-    Vibration.vibrate();
-    setTimeout(() => Vibration.vibrate(), 160);
-    setTimeout(() => Vibration.vibrate(), 360);
-    return;
-  }
-
-  Vibration.vibrate([0, 120, 80, 180, 100, 260]);
 }
 
 function createConfettiParticles(screenWidth: number, screenHeight: number): ConfettiParticle[] {
@@ -347,8 +273,7 @@ export default function GameScreen() {
   const confettiProgress = useRef(
     Array.from({ length: CONFETTI_PARTICLE_COUNT }, () => new Animated.Value(0))
   ).current;
-  const tiltReadyRef = useRef(false);
-  const lastTiltTriggerAtRef = useRef(0);
+  const tiltStateRef = useRef<TiltState>(INITIAL_TILT_STATE);
   const orientationRef = useRef(ScreenOrientation.Orientation.PORTRAIT_UP);
   const devicePostureRef = useRef<DevicePosture>(devicePosture);
   const postureCandidateRef = useRef<DevicePosture | null>(null);
@@ -359,6 +284,10 @@ export default function GameScreen() {
   // break: that's when the group passes the phone along.
   const didInterruptThisBreakRef = useRef(false);
   const postRoundPaywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trackingOfferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPostRoundPaywallOpenRef = useRef(false);
+  isPostRoundPaywallOpenRef.current = isPostRoundPaywallOpen;
+  const [isTrackingPrePromptVisible, setIsTrackingPrePromptVisible] = useState(false);
   const wasPausedDuringRoundRef = useRef(false);
 
   const hasItems = items.length > 0;
@@ -369,6 +298,9 @@ export default function GameScreen() {
   // Phone locked, call, Control Center, app switcher: the round must not keep running.
   const isAppPaused = isRoundActive && !isAppActive && !isFinished;
   const isResumeCountingDown = resumeCountdown !== null;
+  // Cards on screen and the timer running: the only state without the × button.
+  const isRoundLive =
+    isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused;
   const feedbackColor = feedbackTone === 'correct' ? '#22C55E' : '#EF4444';
   const progressText = hasItems ? `${currentIndex + 1}/${items.length}` : '--';
   const timerProgress = timeLeft / totalTimeInSeconds;
@@ -385,8 +317,7 @@ export default function GameScreen() {
     });
 
     setIsConfettiVisible(true);
-    playRoundCompleteSound();
-    vibrateRoundComplete();
+    gameFeedback.end();
 
     Animated.stagger(
       18,
@@ -403,7 +334,6 @@ export default function GameScreen() {
       )
     ).start(() => setIsConfettiVisible(false));
   }, [confettiParticles, confettiProgress]);
-  const tapBoundaryX = screenWidth / 2;
   const isFinishedRef = useRef(isFinished);
   const isFeedbackActiveRef = useRef(isFeedbackActive);
   const hasItemsRef = useRef(hasItems);
@@ -418,14 +348,24 @@ export default function GameScreen() {
   const roundStatsRef = useRef<RoundSnapshot>({});
   const wasRoundPausedRef = useRef(false);
 
-  // "Play now" on the home screen skips the time-mode picker.
   useEffect(() => {
-    if (didAutostartRef.current || !isTimeMode(params.autostart)) {
+    // Already prepared at app start (app/_layout.tsx); idempotent.
+    void gameFeedback.prepare();
+
+    return () => {
+      // Keep the players loaded so the next round's first 3-2-1 beep is not silent.
+      gameFeedback.stopAll();
+    };
+  }, []);
+
+  // The round always starts right away; there is no time-mode picker.
+  useEffect(() => {
+    if (didAutostartRef.current) {
       return;
     }
 
     didAutostartRef.current = true;
-    startRoundRef.current(params.autostart);
+    startRoundRef.current(isTimeMode(params.autostart) ? params.autostart : 'normal');
   }, [params.autostart]);
 
   if (activeRoundRef.current) {
@@ -601,7 +541,7 @@ export default function GameScreen() {
     if (wasPausedDuringRoundRef.current && resumeCountdown === null) {
       wasPausedDuringRoundRef.current = false;
       setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
-      Vibration.vibrate(30);
+      gameFeedback.countdown();
     }
   }, [isAppPaused, isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
 
@@ -616,7 +556,7 @@ export default function GameScreen() {
           return null;
         }
 
-        Vibration.vibrate(24);
+        gameFeedback.countdown();
         return current - 1;
       });
     }, 1000);
@@ -678,9 +618,35 @@ export default function GameScreen() {
         setIsPostRoundPaywallOpen(true);
       }, 1300);
     }
+
+    // After the paywall's 1300 ms: ask for tracking only if no paywall took this break.
+    if (trackingOfferTimerRef.current) {
+      clearTimeout(trackingOfferTimerRef.current);
+    }
+    trackingOfferTimerRef.current = setTimeout(() => {
+      trackingOfferTimerRef.current = null;
+      void getTrackingPermissionsAsync()
+        .then((permission) => {
+          const shouldOffer = shouldOfferTrackingPrompt({
+            platform: Platform.OS,
+            status: toTrackingStatus(permission.status),
+            completedRounds,
+            alreadyOfferedThisSession: trackingOfferedThisSession,
+            isPracticeRound,
+            isPaywallOpen: isPostRoundPaywallOpenRef.current || didInterruptThisBreakRef.current,
+          });
+
+          if (shouldOffer) {
+            trackingOfferedThisSession = true;
+            setIsTrackingPrePromptVisible(true);
+          }
+        })
+        .catch((error) => console.warn('Could not read tracking permission', error));
+    }, 1500);
   }, [
     currentItem,
     isFinished,
+    isPracticeRound,
     isRoundActive,
     markPostRoundPaywallShown,
     markRoundCompleted,
@@ -695,14 +661,59 @@ export default function GameScreen() {
   ]);
 
   useEffect(() => {
-    tiltReadyRef.current = false;
-    lastTiltTriggerAtRef.current = 0;
+    tiltStateRef.current = INITIAL_TILT_STATE;
   }, [roundSeed]);
+
+  // A tilt held during the 3-2-1 must not fire the moment play starts: re-arm from neutral.
+  const wasResumeCountingDownRef = useRef(isResumeCountingDown);
+  useEffect(() => {
+    if (wasResumeCountingDownRef.current && !isResumeCountingDown) {
+      tiltStateRef.current = INITIAL_TILT_STATE;
+    }
+
+    wasResumeCountingDownRef.current = isResumeCountingDown;
+  }, [isResumeCountingDown]);
+
+  // The gesture hint lingers through the countdown and a moment into live play, then fades.
+  useEffect(() => {
+    if (!isTutorialVisible) {
+      return;
+    }
+
+    if (!isRoundActive || isFinished) {
+      tutorialOpacity.stopAnimation();
+      tutorialOpacity.setValue(0);
+      setIsTutorialVisible(false);
+      return;
+    }
+
+    if (!isRoundLive) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      Animated.timing(tutorialOpacity, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          setIsTutorialVisible(false);
+        }
+      });
+    }, GESTURE_HINT_LINGER_MS);
+
+    return () => clearTimeout(timer);
+  }, [isFinished, isRoundActive, isRoundLive, isTutorialVisible, tutorialOpacity]);
 
   useEffect(() => {
     return () => {
       if (postRoundPaywallTimerRef.current) {
         clearTimeout(postRoundPaywallTimerRef.current);
+      }
+      if (trackingOfferTimerRef.current) {
+        clearTimeout(trackingOfferTimerRef.current);
       }
     };
   }, []);
@@ -758,8 +769,7 @@ export default function GameScreen() {
       return;
     }
 
-    Vibration.vibrate(isUrgentCountdown ? 34 : 18);
-    playCountdownSound(isUrgentCountdown);
+    gameFeedback.tick(isUrgentCountdown);
   }, [isFinalCountdown, isFinished, isLandscape, isRoundActive, isUrgentCountdown, timeLeft]);
 
   useEffect(() => {
@@ -813,48 +823,33 @@ export default function GameScreen() {
 
     Accelerometer.setUpdateInterval(ACCELEROMETER_UPDATE_MS);
 
-    const subscription = Accelerometer.addListener(({ x, y }) => {
+    const subscription = Accelerometer.addListener((sample) => {
       if (
         devicePostureRef.current !== 'landscape' ||
         !isRoundActive ||
         isResumeCountingDown ||
         isFinishedRef.current ||
-        isFeedbackActiveRef.current ||
         !hasItemsRef.current
       ) {
         return;
       }
 
-      const horizontalTilt = getHorizontalTilt(x, y, orientationRef.current);
-      const absoluteTilt = Math.abs(horizontalTilt);
+      const platform = Platform.OS === 'android' ? 'android' : 'ios';
 
-      if (absoluteTilt <= TILT_NEUTRAL_THRESHOLD) {
-        tiltReadyRef.current = true;
+      // The head returns to rest during the feedback flash: arm then, but never fire.
+      if (isFeedbackActiveRef.current) {
+        tiltStateRef.current = armTilt(sample, tiltStateRef.current, platform);
         return;
       }
 
-      if (!tiltReadyRef.current) {
-        return;
-      }
+      const result = readTilt(sample, tiltStateRef.current, Date.now(), platform);
+      tiltStateRef.current = result.state;
 
-      if (absoluteTilt < TILT_TRIGGER_THRESHOLD) {
-        return;
-      }
-
-      const now = Date.now();
-      if (now - lastTiltTriggerAtRef.current < TILT_COOLDOWN_MS) {
-        return;
-      }
-
-      tiltReadyRef.current = false;
-      lastTiltTriggerAtRef.current = now;
-
-      if (horizontalTilt < 0) {
+      if (result.action === 'correct') {
         handleCorrectRef.current();
-        return;
+      } else if (result.action === 'pass') {
+        handlePassRef.current();
       }
-
-      handlePassRef.current();
     });
 
     return () => {
@@ -918,8 +913,11 @@ export default function GameScreen() {
 
   function animateFeedback(tone: Exclude<FeedbackTone, null>, callback?: () => void) {
     setFeedbackTone(tone);
-    Vibration.vibrate(tone === 'correct' ? 36 : [0, 18, 32, 18]);
-    playFeedbackSound(tone);
+    if (tone === 'correct') {
+      gameFeedback.correct();
+    } else {
+      gameFeedback.pass();
+    }
 
     flashOpacity.setValue(0);
     contentScale.setValue(0.94);
@@ -1046,25 +1044,18 @@ export default function GameScreen() {
     });
   }
 
+  // Fades in now; the linger effect fades it out GESTURE_HINT_LINGER_MS into live play.
   function showTutorial() {
     setIsTutorialVisible(true);
+    tutorialOpacity.stopAnimation();
     tutorialOpacity.setValue(0);
 
-    Animated.sequence([
-      Animated.timing(tutorialOpacity, {
-        toValue: 1,
-        duration: 180,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.delay(1600),
-      Animated.timing(tutorialOpacity, {
-        toValue: 0,
-        duration: 220,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start(() => setIsTutorialVisible(false));
+    Animated.timing(tutorialOpacity, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
   }
 
   function clearPostRoundPaywallTimer() {
@@ -1074,6 +1065,15 @@ export default function GameScreen() {
 
     clearTimeout(postRoundPaywallTimerRef.current);
     postRoundPaywallTimerRef.current = null;
+  }
+
+  function clearTrackingOfferTimer() {
+    if (!trackingOfferTimerRef.current) {
+      return;
+    }
+
+    clearTimeout(trackingOfferTimerRef.current);
+    trackingOfferTimerRef.current = null;
   }
 
   function resetRound(nextTimeMode = selectedTimeMode) {
@@ -1091,6 +1091,8 @@ export default function GameScreen() {
       progress.setValue(0);
     });
     clearPostRoundPaywallTimer();
+    clearTrackingOfferTimer();
+    setIsTrackingPrePromptVisible(false);
     setIsConfettiVisible(false);
     setFeedbackTone(null);
     setTimeLeft(TIME_MODES[nextTimeMode]);
@@ -1110,12 +1112,16 @@ export default function GameScreen() {
   function beginRoundWithCountdown() {
     setIsRoundActive(true);
     setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
-    Vibration.vibrate(30);
+    gameFeedback.countdown();
   }
 
   function showQuickHintIfLearning() {
-    if (roundsPlayed < QUICK_HINT_MAX_ROUNDS) {
+    // Veterans who learned the old sideways gesture get a refresher for the new one.
+    const needsRefresher = roundsPlayed > 0 && needsGestureRefresher();
+
+    if (roundsPlayed < QUICK_HINT_MAX_ROUNDS || needsRefresher) {
       showTutorial();
+      markGestureLearned();
     }
   }
 
@@ -1168,15 +1174,6 @@ export default function GameScreen() {
       card_count: practiceItems.length,
     });
     startRealRoundAfterTutorial();
-  }
-
-  function handleStageTap(pageX: number) {
-    if (pageX <= tapBoundaryX) {
-      handleCorrect();
-      return;
-    }
-
-    handlePass();
   }
 
   function performRestart() {
@@ -1336,93 +1333,97 @@ export default function GameScreen() {
         </View>
       ) : null}
 
-      <View
-        style={[
-          styles.hud,
-          isCompactPortrait && styles.hudCompact,
-          isLandscape && styles.hudLandscape,
-        ]}>
-        <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-          <Text
-            style={styles.hudLabel}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}>
-            {t('app.game.scoreLabel')}
-          </Text>
-          <Text
-            style={styles.hudValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}>
-            {score}
-          </Text>
-        </View>
-
+      {!isFinished ? (
         <View
           style={[
-            styles.timerContainer,
-            isCompactPortrait && styles.timerContainerCompact,
-            isFinalCountdown && styles.timerDanger,
-            isFeedbackActive && styles.timerFeedback,
+            styles.hud,
+            isCompactPortrait && styles.hudCompact,
+            isLandscape && styles.hudLandscape,
+            // Clears the × button; mirrored on the right so the timer stays centered.
+            { paddingLeft: insets.left + 44, paddingRight: insets.right + 44 },
           ]}>
-          <Text
-            style={[
-              styles.timer,
-              isFinalCountdown && styles.timerDangerText,
-              isFeedbackActive && styles.inverseText,
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.78}>
-            {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
-          </Text>
-          {isFeedbackActive ? (
+          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
             <Text
-              style={[
-                styles.feedbackText,
-                styles.feedbackTextActive,
-              ]}
+              style={styles.hudLabel}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.72}>
-              {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
+              {t('app.game.scoreLabel')}
             </Text>
-          ) : null}
-          <View style={styles.timerBarTrack}>
-            <View
+            <Text
+              style={styles.hudValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}>
+              {score}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.timerContainer,
+              isCompactPortrait && styles.timerContainerCompact,
+              isFinalCountdown && styles.timerDanger,
+              isFeedbackActive && styles.timerFeedback,
+            ]}>
+            <Text
               style={[
-                styles.timerBarFill,
-                isFinalCountdown && styles.timerBarFillDanger,
-                { width: `${Math.max(timerProgress, 0) * 100}%` },
+                styles.timer,
+                isFinalCountdown && styles.timerDangerText,
+                isFeedbackActive && styles.inverseText,
               ]}
-            />
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}>
+              {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
+            </Text>
+            {isFeedbackActive ? (
+              <Text
+                style={[
+                  styles.feedbackText,
+                  styles.feedbackTextActive,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}>
+                {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
+              </Text>
+            ) : null}
+            <View style={styles.timerBarTrack}>
+              <View
+                style={[
+                  styles.timerBarFill,
+                  isFinalCountdown && styles.timerBarFillDanger,
+                  { width: `${Math.max(timerProgress, 0) * 100}%` },
+                ]}
+              />
+            </View>
           </View>
-        </View>
 
-        <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-          <Text
-            style={styles.hudLabel}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}>
-            {t('app.game.deckLabel')}
-          </Text>
-          <Text
-            style={styles.hudValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}>
-            {progressText}
-          </Text>
-        </View>
-
-        {isOrientationBlocked || isAppPaused ? (
-          <View style={styles.pausedBadge}>
-            <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
+          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
+            <Text
+              style={styles.hudLabel}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}>
+              {t('app.game.deckLabel')}
+            </Text>
+            <Text
+              style={styles.hudValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}>
+              {progressText}
+            </Text>
           </View>
-        ) : null}
-      </View>
+
+          {isOrientationBlocked || isAppPaused ? (
+            <View style={styles.pausedBadge}>
+              <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <Animated.View
         style={[
@@ -1433,37 +1434,7 @@ export default function GameScreen() {
           },
         ]}>
         {!isRoundActive ? (
-          <View style={styles.setupContainer}>
-            <Text style={styles.setupEyebrow}>{t('app.game.timeModeEyebrow')}</Text>
-            <Text style={styles.setupTitle}>{t('app.game.timeModeTitle')}</Text>
-            <View style={styles.timeModeGrid}>
-              {(['quick', 'normal', 'party'] as const).map((timeMode) => (
-                <Pressable
-                  key={timeMode}
-                  onPress={() => startRound(timeMode)}
-                  style={({ pressed }) => [
-                    styles.timeModeButton,
-                    timeMode === 'normal' && styles.timeModeButtonHot,
-                    pressed && styles.buttonPressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.timeModeTitle,
-                      timeMode === 'normal' && styles.timeModeTitleHot,
-                    ]}>
-                    {t(`app.game.timeModes.${timeMode}.name`)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.timeModeMeta,
-                      timeMode === 'normal' && styles.timeModeMetaHot,
-                    ]}>
-                    {t(`app.game.timeModes.${timeMode}.duration`)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          <View />
         ) : isFinished ? (
           <View style={[styles.resultContainer, isLandscape && styles.resultContainerLandscape]}>
             <Text style={[styles.resultTitle, isLandscape && styles.resultTitleLandscape]}>
@@ -1513,7 +1484,7 @@ export default function GameScreen() {
               </View>
 
               <View style={styles.resultDetailColumn}>
-                <Text style={styles.resultDetailTitle}>{t('app.game.missedDetails')}</Text>
+                <Text style={styles.resultDetailTitle}>{t('app.game.passLabel')}</Text>
                 <ScrollView
                   nestedScrollEnabled
                   showsVerticalScrollIndicator={false}
@@ -1525,7 +1496,7 @@ export default function GameScreen() {
                       </Text>
                     ))
                   ) : (
-                    <Text style={styles.resultDetailEmpty}>{t('app.game.noMisses')}</Text>
+                    <Text style={styles.resultDetailEmpty}>{t('app.game.noPasses')}</Text>
                   )}
                 </ScrollView>
               </View>
@@ -1556,9 +1527,7 @@ export default function GameScreen() {
           </View>
         ) : (
           <View style={[styles.itemContent, isLandscape && styles.itemContentLandscape]}>
-            <Pressable
-              onPress={(event) => handleStageTap(event.nativeEvent.pageX)}
-              style={styles.stageTapTarget}>
+            <View style={styles.stageTapTarget}>
               <Animated.View
                 style={[
                   styles.stageCard,
@@ -1606,17 +1575,21 @@ export default function GameScreen() {
                   +1
                 </Animated.Text>
               </Animated.View>
-            </Pressable>
+            </View>
           </View>
         )}
       </Animated.View>
 
       {isTutorialVisible ? (
-        <Animated.View pointerEvents="none" style={[styles.tutorialOverlay, { opacity: tutorialOpacity }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tutorialOverlay,
+            { bottom: insets.bottom + 12, opacity: tutorialOpacity },
+          ]}>
           <View style={styles.tutorialPanel}>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialLeft')}</Text>
-            <Text style={styles.tutorialDivider}>|</Text>
-            <Text style={styles.tutorialText}>{t('app.game.tutorialRight')}</Text>
+            <Text style={styles.tutorialText}>{t('app.game.tutorialDown')}</Text>
+            <Text style={styles.tutorialText}>{t('app.game.tutorialUp')}</Text>
           </View>
         </Animated.View>
       ) : null}
@@ -1638,6 +1611,21 @@ export default function GameScreen() {
         </View>
       ) : null}
 
+      {!isRoundLive && !isFeedbackActive ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('app.game.close')}
+          hitSlop={8}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          style={({ pressed }) => [
+            styles.closeButton,
+            { top: insets.top + 8, left: insets.left + 12 },
+            pressed && styles.buttonPressed,
+          ]}>
+          <Text style={styles.closeButtonText}>×</Text>
+        </Pressable>
+      ) : null}
+
       <View style={[styles.bottomArea, isLandscape && styles.bottomAreaLandscape]}>
         {!isRoundActive ? null : isFinished ? (
           <View style={styles.finishedActions}>
@@ -1645,24 +1633,24 @@ export default function GameScreen() {
               disabled={isBetweenRoundsAdLoading}
               onPress={handleRestart}
               style={({ pressed }) => [
-                styles.secondaryButton,
-                styles.finishedButton,
+                styles.primaryButton,
+                styles.finishedButtonPrimary,
                 isBetweenRoundsAdLoading && styles.disabledButton,
                 pressed && styles.buttonPressed,
               ]}>
-              <Text style={styles.secondaryButtonText}>{t('app.game.restart')}</Text>
+              <Text style={styles.primaryButtonText}>{t('app.game.nextPlayer')}</Text>
             </Pressable>
 
             <Pressable
               disabled={isBetweenRoundsAdLoading}
               onPress={handleNewMatch}
               style={({ pressed }) => [
-                styles.primaryButton,
+                styles.secondaryButton,
                 styles.finishedButton,
                 isBetweenRoundsAdLoading && styles.disabledButton,
                 pressed && styles.buttonPressed,
               ]}>
-              <Text style={styles.primaryButtonText}>{t('app.game.newMatch')}</Text>
+              <Text style={styles.secondaryButtonText}>{t('app.game.changeDeck')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -1718,6 +1706,10 @@ export default function GameScreen() {
           </View>
         )}
       </View>
+      <TrackingPrePrompt
+        visible={isTrackingPrePromptVisible}
+        onDone={() => setIsTrackingPrePromptVisible(false)}
+      />
       <PremiumOfferModal
         trigger="post_round"
         visible={isPostRoundPaywallOpen}
@@ -1979,68 +1971,6 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '900',
   },
-  setupContainer: {
-    width: '100%',
-    maxWidth: 560,
-    alignItems: 'center',
-    gap: 14,
-    borderRadius: 30,
-    backgroundColor: '#1F2937',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    padding: 22,
-  },
-  setupEyebrow: {
-    overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: '#F97316',
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    textTransform: 'uppercase',
-  },
-  setupTitle: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  timeModeGrid: {
-    width: '100%',
-    gap: 10,
-  },
-  timeModeButton: {
-    minHeight: 66,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  timeModeButtonHot: {
-    backgroundColor: '#FACC15',
-    borderColor: '#FACC15',
-  },
-  timeModeTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  timeModeTitleHot: {
-    color: '#111827',
-  },
-  timeModeMeta: {
-    color: 'rgba(255, 255, 255, 0.68)',
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 3,
-  },
-  timeModeMetaHot: {
-    color: 'rgba(17, 24, 39, 0.72)',
-  },
   nameText: {
     width: '100%',
     fontSize: 66,
@@ -2250,6 +2180,9 @@ const styles = StyleSheet.create({
   finishedButton: {
     flex: 1,
   },
+  finishedButtonPrimary: {
+    flex: 1.4,
+  },
   primaryButton: {
     flex: 1,
     minHeight: 58,
@@ -2326,20 +2259,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
+  // Above the 3-2-1 overlay (zIndex 4) and anchored to the bottom edge, so it never
+  // overlaps the centered countdown panel (~140pt tall) even on 320pt-tall landscape.
   tutorialOverlay: {
     position: 'absolute',
     right: 12,
-    bottom: 106,
     left: 12,
-    zIndex: 3,
+    zIndex: 5,
     alignItems: 'center',
   },
   tutorialPanel: {
     width: '100%',
     maxWidth: 680,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
     borderRadius: 18,
     backgroundColor: 'rgba(17, 24, 39, 0.9)',
     borderWidth: 1,
@@ -2348,18 +2281,29 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   tutorialText: {
-    flex: 1,
-    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
     lineHeight: 16,
     textAlign: 'center',
   },
-  tutorialDivider: {
-    color: 'rgba(255, 255, 255, 0.42)',
-    fontSize: 13,
-    fontWeight: '900',
+  closeButton: {
+    position: 'absolute',
+    zIndex: 20,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  closeButtonText: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
   },
   resumeCountdownOverlay: {
     ...StyleSheet.absoluteFillObject,

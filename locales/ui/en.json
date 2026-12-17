@@ -48,71 +48,48 @@
       "scoreLabel": "Correct answers",
       "passLabel": "Passes",
       "correctDetails": "Correct",
-      "missedDetails": "Misses",
       "noCorrect": "No correct answers",
-      "noMisses": "No misses",
       "deckLabel": "Deck",
       "currentPrompt": "Who am I?",
       "feedbackCorrect": "Point",
       "feedbackPass": "Pass",
       "empty": "No items found.",
       "paused": "Paused",
-      "timeModeEyebrow": "Round time",
-      "timeModeTitle": "Choose the pace",
-      "timeModes": {
-        "quick": {
-          "name": "Quick",
-          "duration": "60 seconds"
-        },
-        "normal": {
-          "name": "Normal",
-          "duration": "90 seconds"
-        },
-        "party": {
-          "name": "Party",
-          "duration": "120 seconds"
-        }
-      },
-      "tutorialLeft": "Tilt right or tap left to score",
-      "tutorialRight": "Tilt left or tap right to pass",
+      "tutorialDown": "Lower your head to score",
+      "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
-      "tiltHint": "Tilt firmly right to score and left to pass.",
+      "tiltHint": "Lower your head if you got it, raise it to pass. Or use the buttons.",
       "tiltHintPortraitTitle": "Hold your phone horizontally",
       "tiltHintPortrait": "Turn your phone to continue.",
-      "restart": "Restart match",
-      "newMatch": "New match",
       "firstRun": {
         "title": "How to play",
         "stepHold": "Hold the phone on your forehead, screen facing your friends.",
-        "stepCorrect": "Your friends give clues. Got it? Tilt right or tap the left side.",
-        "stepPass": "Stuck? Tilt left or tap the right side to pass.",
+        "stepCorrect": "Your friends give clues. Got it? Lower your head.",
+        "stepPass": "Stuck? Raise your head to pass. The buttons work too.",
         "practice": "Practice with %{count} cards",
         "skip": "Skip",
         "skipPractice": "Skip practice"
       },
-      "practiceLabel": "Practice"
+      "practiceLabel": "Practice",
+      "nextPlayer": "Next player",
+      "changeDeck": "Change deck",
+      "close": "Close",
+      "noPasses": "No passes"
     },
     "premium": {
       "offerBadge": "UPGRADE",
       "title": "Choose your play style",
       "titleCategory": "Unlock %{category}",
       "subtitle": "Ads unlock a short session. Pass unlocks everything for 24h. Lifetime keeps it forever.",
-      "freeName": "Free",
-      "freeValue": "Ads on",
-      "passName": "24h Pass",
-      "lifetimeName": "Lifetime",
       "benefitNoAds": "No Ads",
       "benefitAllCategories": "All Categories",
       "benefitUnlimitedPlay": "Unlimited Play",
-      "freeLabel": "Free",
-      "freeTitle": "Watch ad for a session",
-      "freeTitleBrowse": "Keep playing free",
       "freeDescription": "Unlock this deck for %{rounds} rounds. Great for trying it now.",
       "freeDescriptionBrowse": "Keep playing free decks and use ads only when you choose premium.",
-      "freeCtaAd": "Watch",
+      "freeCtaAd": "Watch ad",
       "freeCtaLoading": "Loading",
       "adLoadFailed": "Couldn't load the ad. Please try again.",
-      "freeCtaCooldown": "%{time}",
+      "freeCtaCooldown": "Next ad in %{time}",
       "freeCtaBrowse": "Continue",
       "purchaseLoading": "Opening",
       "passLabel": "24h Pass",
@@ -127,12 +104,18 @@
       "restorePurchases": "Restore purchases",
       "managePurchases": "Manage",
       "mostPopular": "Most popular",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "bestValue": "Best value"
     },
     "error": {
       "title": "Something went wrong",
       "message": "The game hit an unexpected error. We've been notified.",
       "retry": "Try again"
+    },
+    "tracking": {
+      "title": "Before you continue",
+      "body": "Ads keep the game free. On the next screen, you choose whether they can be personalized.",
+      "continue": "Continue"
     }
   }
 }

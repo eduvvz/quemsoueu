@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Wer bin ich? Partyspiel"
+    "CFBundleDisplayName": "Wer bin ich? Partyspiel",
+    "NSUserTrackingUsageDescription": "Diese Kennung wird verwendet, um dir relevantere Werbung zu zeigen, die das Spiel kostenlos hält."
   },
   "android": {
     "app_name": "Wer bin ich? Partyspiel"

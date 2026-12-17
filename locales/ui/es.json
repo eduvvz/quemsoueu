@@ -27,18 +27,18 @@
       "badges": {
         "free": "Gratis",
         "free_today": "Gratis hoy",
-        "locked": "PRO",
-        "ad_session": "Sesión",
-        "pass_24h": "Pass",
+        "locked": "Premium",
+        "ad_session": "Desbloqueado",
+        "pass_24h": "Desbloqueado",
         "lifetime": "Tuyo",
-        "selected": "On"
+        "selected": "Elegido"
       },
       "selection": {
         "empty": "Ningún modo seleccionado",
         "one": "1 modo seleccionado",
         "other": "%{count} modos seleccionados"
       },
-      "lockedNotice": "Juega primero una partida gratis. Después podrás desbloquear los decks PRO."
+      "lockedNotice": "Juega primero una partida gratis. Después podrás desbloquear los decks Premium."
     },
     "game": {
       "pass": "Pasar",
@@ -48,91 +48,74 @@
       "scoreLabel": "Aciertos",
       "passLabel": "Pases",
       "correctDetails": "Aciertos",
-      "missedDetails": "Errores",
       "noCorrect": "Ningún acierto",
-      "noMisses": "Ningún error",
       "deckLabel": "Deck",
       "currentPrompt": "¿Quién soy?",
       "feedbackCorrect": "Punto",
       "feedbackPass": "Paso",
       "empty": "No se encontraron elementos.",
       "paused": "Pausado",
-      "timeModeEyebrow": "Tiempo de ronda",
-      "timeModeTitle": "Elige el ritmo",
-      "timeModes": {
-        "quick": {
-          "name": "Quick",
-          "duration": "60 segundos"
-        },
-        "normal": {
-          "name": "Normal",
-          "duration": "90 segundos"
-        },
-        "party": {
-          "name": "Party",
-          "duration": "120 segundos"
-        }
-      },
-      "tutorialLeft": "Inclina a la derecha o toca la izquierda para sumar",
-      "tutorialRight": "Inclina a la izquierda o toca la derecha para pasar",
+      "tutorialDown": "Baja la cabeza para acertar",
+      "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
-      "tiltHint": "Inclina con fuerza a la derecha para acertar y a la izquierda para pasar.",
+      "tiltHint": "Baja la cabeza si acertaste, levántala para pasar. O usa los botones.",
       "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
       "tiltHintPortrait": "Gira el teléfono para continuar.",
-      "restart": "Reiniciar partida",
-      "newMatch": "Nueva partida",
       "firstRun": {
         "title": "Cómo jugar",
         "stepHold": "Ponte el celular en la frente, con la pantalla hacia tus amigos.",
-        "stepCorrect": "Tus amigos dan pistas. ¿Acertaste? Inclina a la derecha o toca a la izquierda.",
-        "stepPass": "¿No sabes? Inclina a la izquierda o toca a la derecha para pasar.",
+        "stepCorrect": "Tus amigos dan pistas. ¿Acertaste? Baja la cabeza.",
+        "stepPass": "¿No sabes? Levanta la cabeza para pasar. Los botones también funcionan.",
         "practice": "Practicar con %{count} cartas",
         "skip": "Saltar",
         "skipPractice": "Saltar práctica"
       },
-      "practiceLabel": "Práctica"
+      "practiceLabel": "Práctica",
+      "nextPlayer": "Siguiente jugador",
+      "changeDeck": "Cambiar mazo",
+      "close": "Cerrar",
+      "noPasses": "Ningún pase"
     },
     "premium": {
-      "offerBadge": "UPGRADE",
+      "offerBadge": "Premium",
       "title": "Elige cómo jugar",
       "titleCategory": "Desbloquea %{category}",
-      "subtitle": "Los anuncios abren una sesión corta. El Pass abre todo por 24h. Lifetime es permanente.",
-      "freeName": "Free",
-      "freeValue": "Con anuncios",
-      "passName": "Pass 24h",
-      "lifetimeName": "Lifetime",
+      "subtitle": "Los anuncios abren una sesión corta. El Pass 24h abre todo por un día. Para siempre es permanente.",
       "benefitNoAds": "Sin anuncios",
       "benefitAllCategories": "Todas las categorías",
       "benefitUnlimitedPlay": "Juego ilimitado",
-      "freeLabel": "Gratis",
-      "freeTitle": "Mira un anuncio para una sesión",
-      "freeTitleBrowse": "Seguir gratis",
       "freeDescription": "Desbloquea este deck por %{rounds} rondas. Ideal para probarlo ahora.",
       "freeDescriptionBrowse": "Sigue con decks gratis y usa anuncios solo cuando elijas premium.",
-      "freeCtaAd": "Ver",
+      "freeCtaAd": "Ver anuncio",
       "freeCtaLoading": "Cargando",
       "adLoadFailed": "No se pudo cargar el anuncio. Inténtalo de nuevo.",
-      "freeCtaCooldown": "%{time}",
+      "freeCtaCooldown": "Nuevo anuncio en %{time}",
       "freeCtaBrowse": "Continuar",
       "purchaseLoading": "Abriendo",
       "passLabel": "Pass 24h",
       "passTitle": "Todos los decks, sin anuncios hoy",
       "passDescription": "Mejor para una noche de fiesta: todo abierto sin pausas de anuncios.",
       "passCta": "Obtener pass",
-      "lifetimeLabel": "Lifetime",
+      "lifetimeLabel": "Para siempre",
       "lifetimeTitle": "Desbloquea todo para siempre",
       "lifetimeDescription": "Acceso permanente, sin anuncios y con todas las categorías actuales.",
-      "lifetimeCta": "Ir lifetime",
+      "lifetimeCta": "Desbloquear para siempre",
       "revenueCatPaywall": "Ver ofertas",
       "restorePurchases": "Restaurar compras",
       "managePurchases": "Gestionar",
       "mostPopular": "Más popular",
-      "notNow": "Ahora no"
+      "notNow": "Ahora no",
+      "bestValue": "Mejor valor"
     },
     "error": {
       "title": "Algo salió mal",
       "message": "El juego tuvo un error inesperado. Ya nos avisaron.",
       "retry": "Intentar de nuevo"
+    },
+    "tracking": {
+      "title": "Antes de continuar",
+      "body": "Los anuncios mantienen el juego gratis. En la siguiente pantalla, tú eliges si pueden personalizarse.",
+      "continue": "Continuar"
     }
   }
 }

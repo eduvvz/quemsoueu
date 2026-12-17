@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Qui Suis-Je ? Jeu entre Amis"
+    "CFBundleDisplayName": "Qui Suis-Je ? Jeu entre Amis",
+    "NSUserTrackingUsageDescription": "Cet identifiant sert à vous montrer des publicités plus pertinentes, qui permettent de garder le jeu gratuit."
   },
   "android": {
     "app_name": "Qui Suis-Je ? Jeu entre Amis"

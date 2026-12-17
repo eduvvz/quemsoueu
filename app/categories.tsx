@@ -383,6 +383,7 @@ export default function CategoriesScreen() {
               params: {
                 categories: selectedIds.join(','),
                 source,
+                autostart: 'normal',
               },
             });
           }}

@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Quem Sou Eu? Jogo com Amigos"
+    "CFBundleDisplayName": "Quem Sou Eu? Jogo com Amigos",
+    "NSUserTrackingUsageDescription": "Este identificador é usado para mostrar anúncios mais relevantes, que mantêm o jogo grátis."
   },
   "android": {
     "app_name": "Quem Sou Eu? Jogo com Amigos"

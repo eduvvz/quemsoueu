@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Wie ben ik? Partyspel"
+    "CFBundleDisplayName": "Wie ben ik? Partyspel",
+    "NSUserTrackingUsageDescription": "Deze identifier wordt gebruikt om je relevantere advertenties te tonen, waardoor het spel gratis blijft."
   },
   "android": {
     "app_name": "Wie ben ik? Partyspel"

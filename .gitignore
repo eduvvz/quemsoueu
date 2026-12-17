@@ -45,3 +45,6 @@ app-example
 
 # Google Play service account key (used by eas submit)
 google-play-service-account.json
+
+# superpowers execution scratch
+.superpowers/

@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Vem är jag? Festspel"
+    "CFBundleDisplayName": "Vem är jag? Festspel",
+    "NSUserTrackingUsageDescription": "Den här identifieraren används för att visa mer relevanta annonser, som håller spelet gratis."
   },
   "android": {
     "app_name": "Vem är jag? Festspel"
