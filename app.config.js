@@ -29,10 +29,16 @@ export default {
       },
       // Expo adds these by default; the app only writes to its own sandbox and draws
       // no overlays, and Play Console flags them for review.
+      // expo-audio merges RECORD_AUDIO and FOREGROUND_SERVICE_MEDIA_PLAYBACK for recording
+      // and background playback; the game only plays short sounds in the foreground.
+      // FOREGROUND_SERVICE stays: androidx.work (pulled in by Google Mobile Ads) declares it
+      // for its SystemForegroundService.
       blockedPermissions: [
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.RECORD_AUDIO',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
       ],
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
