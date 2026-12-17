@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { RotatePhoneHint } from '../components/RotatePhoneHint';
@@ -45,16 +47,12 @@ describe('aviso de girar o celular', () => {
     act(() => renderer.unmount());
   });
 
-  test('mostra o pular treino quando recebe a ação', async () => {
-    const onSkip = jest.fn();
-    const renderer = await render(<RotatePhoneHint skipLabel="Pular treino" onSkip={onSkip} />);
-    const skip = renderer.root.find(
-      (node) => node.props.accessibilityLabel === 'Pular treino' && typeof node.props.onPress === 'function'
-    );
+  test('não oferece pular: quem está preso usa o ×', () => {
+    const game = readFileSync(join(__dirname, '..', 'app/game.tsx'), 'utf8');
+    const hint = readFileSync(join(__dirname, '..', 'components/RotatePhoneHint.tsx'), 'utf8');
 
-    act(() => skip.props.onPress());
-
-    expect(onSkip).toHaveBeenCalledTimes(1);
-    act(() => renderer.unmount());
+    expect(game).toContain('<RotatePhoneHint');
+    expect(game).not.toMatch(/<RotatePhoneHint\b[^>]*onSkip/);
+    expect(hint).not.toContain('onSkip');
   });
 });

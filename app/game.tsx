@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FirstRunTutorial } from '@/components/FirstRunTutorial';
+import { PracticeDoneOverlay } from '@/components/PracticeDoneOverlay';
 import { RotatePhoneHint } from '@/components/RotatePhoneHint';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameText } from '@/components/ui/GameText';
@@ -43,6 +44,7 @@ import {
   saveBackgroundRoundSnapshot,
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
+import { getPracticeItems } from '@/lib/practice';
 import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
@@ -76,9 +78,8 @@ const QUICK_HINT_MAX_ROUNDS = 3;
 // The gesture hint stays up through the 3-2-1 and this long into live play, so it is
 // still readable when the first card appears.
 const GESTURE_HINT_LINGER_MS = 1500;
-// Easy, universally known cards for the first-run practice round.
-const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
-const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
+// How long "Pronto! Agora vale" stays before the real round's 3-2-1.
+const PRACTICE_DONE_MS = 1200;
 const CONFETTI_PARTICLE_COUNT = 56;
 const CONFETTI_COLORS = [
   theme.colors.accent,
@@ -150,9 +151,8 @@ function toRoundSource(value: string | undefined): RoundSource {
   return value === 'deck_of_day' || value === 'mix' ? value : 'deck_preview';
 }
 
-const practiceItems = getCategoryItems(PRACTICE_CATEGORY_IDS)
-  .filter((item) => PRACTICE_ITEM_IDS.includes(item.id))
-  .sort((first, second) => PRACTICE_ITEM_IDS.indexOf(first.id) - PRACTICE_ITEM_IDS.indexOf(second.id));
+// Easy, universally known cards for the first-run practice round.
+const practiceItems = getPracticeItems();
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -232,6 +232,12 @@ export default function GameScreen() {
   const [isFirstRunIntroVisible, setIsFirstRunIntroVisible] = useState(false);
   // Untimed, unscored round with easy cards right after the first-run intro.
   const [isPracticeRound, setIsPracticeRound] = useState(false);
+  // "Pronto! Agora vale" between the practice and the real round.
+  const [isPracticeDoneVisible, setIsPracticeDoneVisible] = useState(false);
+  const isPracticeDoneRef = useRef(false);
+  const startRealRoundAfterTutorialRef = useRef<() => void>(() => {});
+  // Counted in the handlers, so the last practice card is included.
+  const practiceCountsRef = useRef({ correct: 0, pass: 0 });
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState !== 'background');
   const isLandscape = devicePosture === 'landscape';
@@ -313,7 +319,11 @@ export default function GameScreen() {
   const isRoundLive =
     isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused;
   const areControlsDisabled =
-    isOrientationBlocked || isAppPaused || isResumeCountingDown || isFeedbackActive;
+    isOrientationBlocked ||
+    isAppPaused ||
+    isResumeCountingDown ||
+    isFeedbackActive ||
+    isPracticeDoneVisible;
   const feedbackColor = feedbackTone === 'correct' ? theme.colors.correct : theme.colors.pass;
   const timerProgress = timeLeft / totalTimeInSeconds;
   const isFinalCountdown = isRoundActive && timeLeft <= FINAL_COUNTDOWN_SECONDS && !isFinished;
@@ -532,6 +542,25 @@ export default function GameScreen() {
   }, [isFeedbackActive]);
 
   useEffect(() => {
+    isPracticeDoneRef.current = isPracticeDoneVisible;
+  }, [isPracticeDoneVisible]);
+
+  // The real round starts PRACTICE_DONE_MS after "Pronto! Agora vale" shows. The timer only
+  // runs while the app is in front (it re-arms on return) and dies with the screen.
+  useEffect(() => {
+    if (!isPracticeDoneVisible || !isAppActive) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setIsPracticeDoneVisible(false);
+      startRealRoundAfterTutorialRef.current();
+    }, PRACTICE_DONE_MS);
+
+    return () => clearTimeout(timer);
+  }, [isAppActive, isPracticeDoneVisible]);
+
+  useEffect(() => {
     hasItemsRef.current = hasItems;
   }, [hasItems]);
 
@@ -540,7 +569,9 @@ export default function GameScreen() {
   }, [devicePosture]);
 
   useEffect(() => {
-    if (!isRoundActive || isFinished) {
+    // "Pronto! Agora vale" leads into the real round's own 3-2-1: a pause in between must
+    // not start a resume countdown hidden under it (the player would hear 3, 2, 3, 2, 1).
+    if (!isRoundActive || isFinished || isPracticeDoneVisible) {
       wasPausedDuringRoundRef.current = false;
       setResumeCountdown(null);
       return;
@@ -557,7 +588,14 @@ export default function GameScreen() {
       setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
       gameFeedback.countdown();
     }
-  }, [isAppPaused, isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
+  }, [
+    isAppPaused,
+    isFinished,
+    isOrientationBlocked,
+    isPracticeDoneVisible,
+    isRoundActive,
+    resumeCountdown,
+  ]);
 
   useEffect(() => {
     if (resumeCountdown === null) {
@@ -892,7 +930,7 @@ export default function GameScreen() {
       const platform = Platform.OS === 'android' ? 'android' : 'ios';
 
       // The head returns to rest during the feedback flash: arm then, but never fire.
-      if (isFeedbackActiveRef.current) {
+      if (isFeedbackActiveRef.current || isPracticeDoneRef.current) {
         tiltStateRef.current = armTilt(sample, tiltStateRef.current, platform);
         return;
       }
@@ -913,6 +951,7 @@ export default function GameScreen() {
   }, [isResumeCountingDown, isRoundActive]);
 
   handlePassRef.current = handlePass;
+  startRealRoundAfterTutorialRef.current = startRealRoundAfterTutorial;
   startRoundRef.current = startRound;
   handleCorrectRef.current = handleCorrect;
 
@@ -1009,12 +1048,17 @@ export default function GameScreen() {
       isOrientationBlocked ||
       isAppPaused ||
       isResumeCountingDown ||
-      isFeedbackActive
+      isFeedbackActive ||
+      isPracticeDoneVisible
     ) {
       return;
     }
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
+
+    if (isPracticeRound) {
+      practiceCountsRef.current.pass += 1;
+    }
 
     // Practice cards don't count: no card history and no word analytics.
     if (!isPracticeRound) {
@@ -1044,12 +1088,17 @@ export default function GameScreen() {
       isOrientationBlocked ||
       isAppPaused ||
       isResumeCountingDown ||
-      isFeedbackActive
+      isFeedbackActive ||
+      isPracticeDoneVisible
     ) {
       return;
     }
 
     const itemName = currentItem ? t(currentItem.nameKey) : t('app.game.empty');
+
+    if (isPracticeRound) {
+      practiceCountsRef.current.correct += 1;
+    }
 
     if (!isPracticeRound) {
       if (currentItem) {
@@ -1166,6 +1215,7 @@ export default function GameScreen() {
   }
 
   function startPracticeRound() {
+    practiceCountsRef.current = { correct: 0, pass: 0 };
     setIsFirstRunIntroVisible(false);
     setIsPracticeRound(true);
     resetRound();
@@ -1196,8 +1246,13 @@ export default function GameScreen() {
   function finishPractice() {
     getPostHogClient().capture('tutorial_completed', {
       card_count: practiceItems.length,
+      correct_count: practiceCountsRef.current.correct,
+      pass_count: practiceCountsRef.current.pass,
     });
-    startRealRoundAfterTutorial();
+    // Saved now: if the app dies during "Pronto! Agora vale", "Como jogar" must not return.
+    markTutorialDone();
+    gameFeedback.end();
+    setIsPracticeDoneVisible(true);
   }
 
   function performRestart() {
@@ -1361,7 +1416,12 @@ export default function GameScreen() {
           </View>
           <View style={styles.hudRow}>
             <GameText variant="label" tone="muted" style={styles.tabular}>
-              {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
+              {isPracticeRound
+                ? t('app.game.practiceProgress', {
+                    current: Math.min(currentIndex + 1, items.length),
+                    total: items.length,
+                  })
+                : formatTime(timeLeft)}
             </GameText>
             {isAppPaused ? (
               <GameText variant="label" tone="accent">
@@ -1443,10 +1503,7 @@ export default function GameScreen() {
           <View />
         ) : isOrientationBlocked ? (
           <View style={styles.orientationWarning}>
-            <RotatePhoneHint
-              skipLabel={isPracticeRound ? t('app.game.firstRun.skipPractice') : undefined}
-              onSkip={isPracticeRound ? skipTutorial : undefined}
-            />
+            <RotatePhoneHint />
           </View>
         ) : (
           <Animated.View
@@ -1499,6 +1556,8 @@ export default function GameScreen() {
           </View>
         </Animated.View>
       ) : null}
+
+      {isPracticeDoneVisible ? <PracticeDoneOverlay /> : null}
 
       {isFirstRunIntroVisible ? (
         <FirstRunTutorial
