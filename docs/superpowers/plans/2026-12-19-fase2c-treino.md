@@ -14,7 +14,7 @@
 
 - No new dependencies. No literal colors or `fontWeight: '900'` in new or changed components: everything from `theme`.
 - Every visible string through `t()`, present in `locales/ui/{pt,en,es}.json`.
-- Practice cards: `['animals_1', 'food_1', 'countries_1']` in this order.
+- Practice cards: `['animals_1', 'food_1', 'animals_4']` in this order.
 - `PRACTICE_DONE_MS = 1200`.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; check `git branch --show-current` is `feat/ux-fase2c` first.
 - Gate per task: `npm test`, `npx tsc --noEmit`, `npm run lint`.
@@ -35,7 +35,7 @@
 
 **Interfaces — Produces:** `PRACTICE_ITEM_IDS: readonly string[]`; `getPracticeItems(): CategoryItem[]` (ordered as the ids; built once from `getCategoryItems` of the ids' categories). `game.tsx` uses `const practiceItems = getPracticeItems();` at module level.
 
-- [ ] **Step 1: Failing test:** `getPracticeItems().map((i) => i.id)` equals `['animals_1', 'food_1', 'countries_1']`; every item has a pt name via `i18n.t(item.nameKey, { locale: 'pt' })` equal to `'Cachorro'`, `'Pizza'`, `'Brasil'`.
+- [ ] **Step 1: Failing test:** `getPracticeItems().map((i) => i.id)` equals `['animals_1', 'food_1', 'animals_4']`; every item has a pt name via `i18n.t(item.nameKey, { locale: 'pt' })` equal to `'Cachorro'`, `'Pizza'`, `'Elefante'`.
 - [ ] **Step 2:** `npx jest __tests__/practice.test.ts` — Expected: FAIL (module not found).
 - [ ] **Step 3:** Implement `lib/practice.ts`; switch `game.tsx` to it.
 - [ ] **Step 4:** Test passes; full gate passes.

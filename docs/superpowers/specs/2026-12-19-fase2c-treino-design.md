@@ -36,7 +36,7 @@ Amigos conduzindo o treino, treino que exija os dois gestos, tutorial para quem 
 
 ## 1. Cartas de treino — `lib/practice.ts`
 
-- `PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1']`, ou seja, Cachorro, Pizza e Brasil, nesta ordem.
+- `PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'animals_4']`, ou seja, Cachorro, Pizza e Elefante, nesta ordem.
 - `getPracticeItems(): CategoryItem[]` devolve essas cartas na ordem, a partir de `getCategoryItems`.
 - Sai de `app/game.tsx` a lista de 4 ids (`PRACTICE_ITEM_IDS`, `PRACTICE_CATEGORY_IDS` e `practiceItems`), que passa a importar daqui.
 
@@ -87,7 +87,7 @@ Amigos conduzindo o treino, treino que exija os dois gestos, tutorial para quem 
 
 ## 7. Testes
 
-- `practice`: são 3 cartas, na ordem `animals_1`, `food_1`, `countries_1`, e todas existem no catálogo.
+- `practice`: são 3 cartas, na ordem `animals_1`, `food_1`, `animals_4`, e todas existem no catálogo.
 - `FirstRunTutorial`:
   - mostra o título e as duas linhas;
   - o botão mostra "Treinar com 3 cartas" e chama `onPractice`;
