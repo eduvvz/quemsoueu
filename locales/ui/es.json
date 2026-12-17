@@ -31,8 +31,6 @@
       "tutorialDown": "Baja la cabeza para acertar",
       "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
-      "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
-      "tiltHintPortrait": "Gira el teléfono para continuar.",
       "firstRun": {
         "title": "Cómo jugar",
         "stepHold": "Ponte el celular en la frente, con la pantalla hacia tus amigos.",
@@ -59,7 +57,13 @@
         "other": "pases"
       },
       "passedTag": "pasó",
-      "noCards": "Ninguna carta en esta ronda"
+      "noCards": "Ninguna carta en esta ronda",
+      "rotate": {
+        "title": "Gira el teléfono de lado",
+        "body": "Luego ponlo en la frente, con la pantalla hacia tus amigos.",
+        "stepSide": "De lado",
+        "stepForehead": "En la frente"
+      }
     },
     "premium": {
       "offerBadge": "Premium",

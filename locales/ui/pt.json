@@ -31,8 +31,6 @@
       "tutorialDown": "Abaixe a cabeça para acertar",
       "tutorialUp": "Levante a cabeça para passar",
       "resumeCountdown": "Prepare-se",
-      "tiltHintPortraitTitle": "Posicione o celular na horizontal",
-      "tiltHintPortrait": "Vire o celular para continuar.",
       "firstRun": {
         "title": "Como jogar",
         "stepHold": "Coloque o celular na testa, com a tela virada para os amigos.",
@@ -59,7 +57,13 @@
         "other": "passes"
       },
       "passedTag": "passou",
-      "noCards": "Nenhuma carta nesta rodada"
+      "noCards": "Nenhuma carta nesta rodada",
+      "rotate": {
+        "title": "Vire o celular de lado",
+        "body": "Depois encoste na testa, com a tela virada para os amigos.",
+        "stepSide": "De lado",
+        "stepForehead": "Na testa"
+      }
     },
     "premium": {
       "offerBadge": "Premium",

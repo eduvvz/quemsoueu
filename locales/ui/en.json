@@ -31,8 +31,6 @@
       "tutorialDown": "Lower your head to score",
       "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
-      "tiltHintPortraitTitle": "Hold your phone horizontally",
-      "tiltHintPortrait": "Turn your phone to continue.",
       "firstRun": {
         "title": "How to play",
         "stepHold": "Hold the phone on your forehead, screen facing your friends.",
@@ -59,7 +57,13 @@
         "other": "passes"
       },
       "passedTag": "passed",
-      "noCards": "No cards this round"
+      "noCards": "No cards this round",
+      "rotate": {
+        "title": "Turn your phone sideways",
+        "body": "Then hold it on your forehead, screen facing your friends.",
+        "stepSide": "Sideways",
+        "stepForehead": "On your forehead"
+      }
     },
     "premium": {
       "offerBadge": "UPGRADE",

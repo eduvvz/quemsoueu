@@ -9,7 +9,6 @@ import {
   AppState,
   Dimensions,
   Easing,
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -19,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FirstRunTutorial } from '@/components/FirstRunTutorial';
+import { RotatePhoneHint } from '@/components/RotatePhoneHint';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameText } from '@/components/ui/GameText';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
@@ -53,6 +53,12 @@ import {
   type StartSource,
 } from '@/lib/round-mode';
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
+import {
+  INITIAL_POSTURE_STABILITY,
+  readPostureFromGravity,
+  screenLockForSide,
+  stepPosture,
+} from '@/lib/device-posture';
 import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
 
 // ATT is offered at most once per app process, even if the game screen remounts.
@@ -105,7 +111,6 @@ type ConfettiParticle = {
   top: number;
 };
 
-const rotateDeviceWarningImage = require('../assets/images/rotate-device-warning.png');
 
 function getDevicePosture(orientation: DeviceMotionOrientation): DevicePosture {
   if (
@@ -497,10 +502,12 @@ export default function GameScreen() {
     // On Android, DEFAULT honors the system auto-rotate toggle: with it off the screen never
     // turns, DeviceMotion (which reads the display rotation there) never reports landscape,
     // and the round can't start. ALL maps to FULL_SENSOR, which rotates regardless.
+    // On iOS the screen follows gravity through explicit locks (see the posture effect below),
+    // which also works with Portrait Orientation Lock on.
     void ScreenOrientation.lockAsync(
       Platform.OS === 'android'
         ? ScreenOrientation.OrientationLock.ALL
-        : ScreenOrientation.OrientationLock.DEFAULT
+        : ScreenOrientation.OrientationLock.PORTRAIT_UP
     );
     void ScreenOrientation.getOrientationAsync().then((orientation) => {
       orientationRef.current = orientation;
@@ -779,8 +786,9 @@ export default function GameScreen() {
     gameFeedback.tick(isUrgentCountdown);
   }, [isFinalCountdown, isFinished, isLandscape, isRoundActive, isUrgentCountdown, timeLeft]);
 
+  // Android: DeviceMotion reads the display rotation, which ALL keeps following the sensor.
   useEffect(() => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS !== 'android') {
       return;
     }
 
@@ -816,6 +824,46 @@ export default function GameScreen() {
       postureCandidateRef.current = null;
       devicePostureRef.current = nextPosture;
       setDevicePosture(nextPosture);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // iOS: UIDevice orientation (what DeviceMotion reports) stays portrait while Portrait
+  // Orientation Lock is on, so the round would never start. Read gravity instead and turn
+  // the screen from the app.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+
+    Accelerometer.setUpdateInterval(ACCELEROMETER_UPDATE_MS);
+    let stability = INITIAL_POSTURE_STABILITY;
+
+    const subscription = Accelerometer.addListener((sample) => {
+      const step = stepPosture(stability, readPostureFromGravity(sample), Date.now(), {
+        portrait: PORTRAIT_STABILITY_MS,
+        landscape: LANDSCAPE_STABILITY_MS,
+      });
+      stability = step.state;
+
+      if (!step.changed) {
+        return;
+      }
+
+      const nextPosture = step.changed === 'portrait' ? 'portrait' : 'landscape';
+      void ScreenOrientation.lockAsync(
+        step.changed === 'portrait'
+          ? ScreenOrientation.OrientationLock.PORTRAIT_UP
+          : screenLockForSide(step.changed)
+      );
+
+      if (devicePostureRef.current !== nextPosture) {
+        devicePostureRef.current = nextPosture;
+        setDevicePosture(nextPosture);
+      }
     });
 
     return () => {
@@ -1294,7 +1342,7 @@ export default function GameScreen() {
         </View>
       ) : null}
 
-      {!isFinished ? (
+      {!isFinished && !isOrientationBlocked ? (
         <View
           style={[
             styles.hud,
@@ -1315,7 +1363,7 @@ export default function GameScreen() {
             <GameText variant="label" tone="muted" style={styles.tabular}>
               {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
             </GameText>
-            {isOrientationBlocked || isAppPaused ? (
+            {isAppPaused ? (
               <GameText variant="label" tone="accent">
                 {t('app.game.paused')}
               </GameText>
@@ -1395,24 +1443,10 @@ export default function GameScreen() {
           <View />
         ) : isOrientationBlocked ? (
           <View style={styles.orientationWarning}>
-            <Image
-              source={rotateDeviceWarningImage}
-              style={styles.orientationWarningImage}
-              resizeMode="contain"
+            <RotatePhoneHint
+              skipLabel={isPracticeRound ? t('app.game.firstRun.skipPractice') : undefined}
+              onSkip={isPracticeRound ? skipTutorial : undefined}
             />
-            <GameText variant="title" style={styles.centered}>
-              {t('app.game.tiltHintPortraitTitle')}
-            </GameText>
-            <GameText tone="muted" style={styles.centered}>
-              {t('app.game.tiltHintPortrait')}
-            </GameText>
-            {isPracticeRound ? (
-              <GameButton
-                variant="link"
-                label={t('app.game.firstRun.skipPractice')}
-                onPress={skipTutorial}
-              />
-            ) : null}
           </View>
         ) : (
           <Animated.View
@@ -1517,7 +1551,7 @@ export default function GameScreen() {
               style={styles.finishedButton}
             />
           </View>
-        ) : (
+        ) : isOrientationBlocked ? null : (
           <View style={[styles.gameActions, isLandscape && styles.gameActionsLandscape]}>
             <GameButton
               size="md"
@@ -1702,12 +1736,6 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignItems: 'center',
     gap: theme.space.md,
-  },
-
-  orientationWarningImage: {
-    width: '100%',
-    maxWidth: 320,
-    height: 220,
   },
 
   gameActions: {
