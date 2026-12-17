@@ -26,11 +26,11 @@
       "badges": {
         "free": "Grátis",
         "free_today": "Grátis hoje",
-        "locked": "PRO",
-        "ad_session": "Sessão",
-        "pass_24h": "Pass",
+        "locked": "Premium",
+        "ad_session": "Liberado",
+        "pass_24h": "Liberado",
         "lifetime": "Seu",
-        "selected": "On"
+        "selected": "Escolhido"
       },
       "selection": {
         "empty": "Nenhum modo selecionado",
@@ -76,23 +76,16 @@
       "noPasses": "Nenhum passe"
     },
     "premium": {
-      "offerBadge": "UPGRADE",
+      "offerBadge": "Premium",
       "title": "Escolha como jogar",
       "titleCategory": "Libere %{category}",
-      "subtitle": "Anúncios liberam uma sessão curta. O Pass libera tudo por 24h. Lifetime é permanente.",
-      "freeName": "Free",
-      "freeValue": "Com anúncios",
-      "passName": "Pass 24h",
-      "lifetimeName": "Lifetime",
+      "subtitle": "Anúncios liberam uma sessão curta. O Pass 24h libera tudo por um dia. Para sempre é permanente.",
       "benefitNoAds": "Sem anúncios",
       "benefitAllCategories": "Todas as categorias",
       "benefitUnlimitedPlay": "Jogo ilimitado",
-      "freeLabel": "Grátis",
-      "freeTitle": "Assista para uma sessão",
-      "freeTitleBrowse": "Continue grátis",
       "freeDescription": "Libere este deck por %{rounds} rodadas. Bom para testar agora.",
       "freeDescriptionBrowse": "Continue nos decks grátis e use anúncios só quando escolher premium.",
-      "freeCtaAd": "Assistir",
+      "freeCtaAd": "Assistir anúncio",
       "freeCtaLoading": "Carregando",
       "adLoadFailed": "Não foi possível carregar o anúncio. Tente de novo.",
       "freeCtaCooldown": "%{time}",
@@ -102,15 +95,16 @@
       "passTitle": "Todos os decks, sem anúncios hoje",
       "passDescription": "Ideal para uma noite de festa: tudo aberto sem pausas de anúncio.",
       "passCta": "Pegar pass",
-      "lifetimeLabel": "Lifetime",
+      "lifetimeLabel": "Para sempre",
       "lifetimeTitle": "Libere tudo para sempre",
       "lifetimeDescription": "Acesso permanente, sem anúncios e com todas as categorias atuais.",
-      "lifetimeCta": "Ir lifetime",
+      "lifetimeCta": "Liberar para sempre",
       "revenueCatPaywall": "Ver ofertas",
       "restorePurchases": "Restaurar compras",
       "managePurchases": "Gerenciar",
       "mostPopular": "Mais popular",
-      "notNow": "Agora não"
+      "notNow": "Agora não",
+      "bestValue": "Melhor valor"
     },
     "error": {
       "title": "Algo deu errado",

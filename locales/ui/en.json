@@ -80,16 +80,9 @@
       "title": "Choose your play style",
       "titleCategory": "Unlock %{category}",
       "subtitle": "Ads unlock a short session. Pass unlocks everything for 24h. Lifetime keeps it forever.",
-      "freeName": "Free",
-      "freeValue": "Ads on",
-      "passName": "24h Pass",
-      "lifetimeName": "Lifetime",
       "benefitNoAds": "No Ads",
       "benefitAllCategories": "All Categories",
       "benefitUnlimitedPlay": "Unlimited Play",
-      "freeLabel": "Free",
-      "freeTitle": "Watch ad for a session",
-      "freeTitleBrowse": "Keep playing free",
       "freeDescription": "Unlock this deck for %{rounds} rounds. Great for trying it now.",
       "freeDescriptionBrowse": "Keep playing free decks and use ads only when you choose premium.",
       "freeCtaAd": "Watch",
@@ -110,7 +103,8 @@
       "restorePurchases": "Restore purchases",
       "managePurchases": "Manage",
       "mostPopular": "Most popular",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "bestValue": "Best value"
     },
     "error": {
       "title": "Something went wrong",

@@ -114,6 +114,10 @@ export function PremiumOfferModal({
     });
   }
 
+  const isFreeDisabled = isRewardedAdLoading || (isCategoryUnlock && !canWatchAd);
+  const passPriceLabel = pass24hPrice ?? formatPrice(monetizationConfig.pricing.pass24h);
+  const lifetimePriceLabel = lifetimePrice ?? formatPrice(monetizationConfig.pricing.lifetime);
+
   const paidActionLabel = isPurchaseLoading
     ? t('app.premium.purchaseLoading')
     : t('app.premium.passCta');
@@ -172,25 +176,6 @@ export function PremiumOfferModal({
           <Text style={styles.subtitle}>{t('app.premium.subtitle')}</Text>
         </View>
 
-        <View style={styles.compareRow}>
-          <View style={styles.compareItem}>
-            <Text style={styles.compareName}>{t('app.premium.freeName')}</Text>
-            <Text style={styles.compareValue}>{t('app.premium.freeValue')}</Text>
-          </View>
-          <View style={[styles.compareItem, styles.compareItemHot]}>
-            <Text style={styles.compareNameHot}>{t('app.premium.passName')}</Text>
-            <Text style={styles.compareValueHot}>
-              {pass24hPrice ?? formatPrice(monetizationConfig.pricing.pass24h)}
-            </Text>
-          </View>
-          <View style={styles.compareItem}>
-            <Text style={styles.compareName}>{t('app.premium.lifetimeName')}</Text>
-            <Text style={styles.compareValue}>
-              {lifetimePrice ?? formatPrice(monetizationConfig.pricing.lifetime)}
-            </Text>
-          </View>
-        </View>
-
         <View style={styles.benefits}>
           <Text style={styles.benefit}>{t('app.premium.benefitNoAds')}</Text>
           <Text style={styles.benefit}>{t('app.premium.benefitAllCategories')}</Text>
@@ -198,43 +183,6 @@ export function PremiumOfferModal({
         </View>
 
         <View style={styles.options}>
-          <Pressable
-            disabled={isRewardedAdLoading || (isCategoryUnlock && !canWatchAd)}
-            onPress={() => {
-              alternativeRef.current = 'watch_ad';
-              onWatchAdToUnlockSession();
-            }}
-            style={({ pressed }) => [
-              styles.option,
-              styles.optionFree,
-              (isRewardedAdLoading || (isCategoryUnlock && !canWatchAd)) &&
-                styles.optionDisabled,
-              pressed && styles.pressed,
-            ]}>
-            <View style={styles.optionCopy}>
-              <Text style={styles.optionKicker}>{t('app.premium.freeLabel')}</Text>
-              <Text style={styles.optionTitle}>
-                {t(isCategoryUnlock ? 'app.premium.freeTitle' : 'app.premium.freeTitleBrowse')}
-              </Text>
-              <Text style={styles.optionDescription}>
-                {t(
-                  isCategoryUnlock
-                    ? 'app.premium.freeDescription'
-                    : 'app.premium.freeDescriptionBrowse',
-                  {
-                    rounds: monetizationConfig.free.sessionRoundsPerAd,
-                  }
-                )}
-              </Text>
-            </View>
-            <Text style={styles.optionAction}>{freeActionLabel}</Text>
-          </Pressable>
-          {rewardedAdError ? (
-            <Text accessibilityRole="alert" style={[styles.errorText, styles.inlineErrorText]}>
-              {rewardedAdError}
-            </Text>
-          ) : null}
-
           <Pressable
             disabled={isPurchaseLoading}
             onPress={onUnlock24hPass}
@@ -252,7 +200,10 @@ export function PremiumOfferModal({
               <Text style={styles.optionTitleInverse}>{t('app.premium.passTitle')}</Text>
               <Text style={styles.optionDescriptionInverse}>{t('app.premium.passDescription')}</Text>
             </View>
-            <Text style={styles.optionActionInverse}>{paidActionLabel}</Text>
+            <View style={styles.optionFooter}>
+              <Text style={styles.optionPriceInverse}>{passPriceLabel}</Text>
+              <Text style={styles.optionActionInverse}>{paidActionLabel}</Text>
+            </View>
           </Pressable>
 
           <Pressable
@@ -264,16 +215,50 @@ export function PremiumOfferModal({
               isPurchaseLoading && styles.optionDisabled,
               pressed && styles.pressed,
             ]}>
+            <View style={[styles.valueBadge, styles.valueBadgeSecondary]}>
+              <Text style={[styles.valueBadgeText, styles.valueBadgeTextSecondary]}>
+                {t('app.premium.bestValue')}
+              </Text>
+            </View>
             <View style={styles.optionCopy}>
               <Text style={styles.optionKicker}>{t('app.premium.lifetimeLabel')}</Text>
               <Text style={styles.optionTitle}>{t('app.premium.lifetimeTitle')}</Text>
               <Text style={styles.optionDescription}>{t('app.premium.lifetimeDescription')}</Text>
             </View>
-            <Text style={styles.optionAction}>{lifetimeActionLabel}</Text>
+            <View style={styles.optionFooter}>
+              <Text style={styles.optionPrice}>{lifetimePriceLabel}</Text>
+              <Text style={styles.optionAction}>{lifetimeActionLabel}</Text>
+            </View>
           </Pressable>
         </View>
 
         {purchaseError ? <Text style={styles.errorText}>{purchaseError}</Text> : null}
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={isFreeDisabled}
+          onPress={() => {
+            alternativeRef.current = 'watch_ad';
+            onWatchAdToUnlockSession();
+          }}
+          style={({ pressed }) => [
+            styles.freeLink,
+            isFreeDisabled && styles.optionDisabled,
+            pressed && styles.pressed,
+          ]}>
+          <Text style={styles.freeLinkText}>{freeActionLabel}</Text>
+          <Text style={styles.freeLinkDescription}>
+            {t(
+              isCategoryUnlock ? 'app.premium.freeDescription' : 'app.premium.freeDescriptionBrowse',
+              { rounds: monetizationConfig.free.sessionRoundsPerAd }
+            )}
+          </Text>
+        </Pressable>
+        {rewardedAdError ? (
+          <Text accessibilityRole="alert" style={styles.errorText}>
+            {rewardedAdError}
+          </Text>
+        ) : null}
 
         <View style={styles.utilityActions}>
           {onOpenRevenueCatPaywall ? (
@@ -381,48 +366,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
-  compareRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 14,
-  },
-  compareItem: {
-    flex: 1,
-    minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#F2DCA6',
-    paddingHorizontal: 8,
-  },
-  compareItemHot: {
-    backgroundColor: '#111827',
-    borderColor: '#111827',
-  },
-  compareName: {
-    color: '#6B5A39',
-    fontSize: 10,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
-  compareNameHot: {
-    color: '#FDE68A',
-    fontSize: 10,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
-  compareValue: {
-    color: '#16120C',
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  compareValueHot: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-  },
   benefits: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -447,12 +390,6 @@ const styles = StyleSheet.create({
   option: {
     borderRadius: 17,
     padding: 14,
-    minHeight: 98,
-  },
-  optionFree: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#F2DCA6',
   },
   optionPass: {
     backgroundColor: '#111827',
@@ -512,18 +449,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  optionFooter: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  optionPrice: {
+    color: '#16120C',
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  optionPriceInverse: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '900',
+  },
   optionAction: {
-    position: 'absolute',
-    right: 15,
-    bottom: 15,
     color: '#111827',
     fontSize: 13,
     fontWeight: '900',
   },
   optionActionInverse: {
-    position: 'absolute',
-    right: 15,
-    bottom: 15,
     color: '#FDE68A',
     fontSize: 13,
     fontWeight: '900',
@@ -542,6 +489,35 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
   },
+  valueBadgeSecondary: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#F97316',
+  },
+  valueBadgeTextSecondary: {
+    color: '#C2410C',
+  },
+  freeLink: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    gap: 2,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  freeLinkText: {
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
+  },
+  freeLinkDescription: {
+    color: '#6B5A39',
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
   errorText: {
     color: '#B91C1C',
     fontSize: 12,
@@ -549,9 +525,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 8,
     textAlign: 'center',
-  },
-  inlineErrorText: {
-    marginTop: 0,
   },
   utilityActions: {
     flexDirection: 'row',
