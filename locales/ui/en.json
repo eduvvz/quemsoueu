@@ -33,12 +33,10 @@
       "resumeCountdown": "Get ready",
       "firstRun": {
         "title": "How to play",
-        "stepHold": "Hold the phone on your forehead, screen facing your friends.",
-        "stepCorrect": "Your friends give clues. Got it? Lower your head.",
-        "stepPass": "Stuck? Raise your head to pass. The buttons work too.",
         "practice": "Practice with %{count} cards",
-        "skip": "Skip",
-        "skipPractice": "Skip practice"
+        "skipPractice": "Skip practice",
+        "lineHold": "Phone on your forehead, screen facing your friends.",
+        "lineGesture": "Got it? Tilt your head down. Don't know? Tilt it up."
       },
       "practiceLabel": "Practice",
       "nextPlayer": "Next player",

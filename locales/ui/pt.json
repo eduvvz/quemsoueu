@@ -33,12 +33,10 @@
       "resumeCountdown": "Prepare-se",
       "firstRun": {
         "title": "Como jogar",
-        "stepHold": "Coloque o celular na testa, com a tela virada para os amigos.",
-        "stepCorrect": "Seus amigos dão dicas. Acertou? Abaixe a cabeça.",
-        "stepPass": "Não sabe? Levante a cabeça para passar. Os botões também funcionam.",
         "practice": "Treinar com %{count} cartas",
-        "skip": "Pular",
-        "skipPractice": "Pular treino"
+        "skipPractice": "Pular treino",
+        "lineHold": "Celular na testa, tela virada para os amigos.",
+        "lineGesture": "Acertou? Abaixe a cabeça. Não sabe? Levante."
       },
       "practiceLabel": "Treino",
       "nextPlayer": "Próximo jogador",

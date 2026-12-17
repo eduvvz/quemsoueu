@@ -87,12 +87,13 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
           </Animated.Text>
         </View>
 
-        <View style={styles.steps}>
-          {(['stepHold', 'stepCorrect', 'stepPass'] as const).map((step) => (
-            <View key={step} style={styles.step}>
-              <GameText>{t(`app.game.firstRun.${step}`)}</GameText>
-            </View>
-          ))}
+        <View style={styles.lines}>
+          <GameText tone="muted" style={styles.centered}>
+            {t('app.game.firstRun.lineHold')}
+          </GameText>
+          <GameText tone="muted" style={styles.centered}>
+            {t('app.game.firstRun.lineGesture')}
+          </GameText>
         </View>
 
         <GameButton
@@ -100,7 +101,7 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
           onPress={onPractice}
           style={styles.primaryButton}
         />
-        <GameButton variant="link" label={t('app.game.firstRun.skip')} onPress={onSkip} />
+        <GameButton variant="link" label={t('app.game.firstRun.skipPractice')} onPress={onSkip} />
       </ScrollView>
     </View>
   );
@@ -148,16 +149,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.accent,
     paddingHorizontal: theme.space.sm,
   },
-  steps: {
+  lines: {
     width: '100%',
     maxWidth: 460,
-    gap: theme.space.sm,
-  },
-  step: {
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: theme.space.lg,
-    paddingVertical: theme.space.md,
+    gap: theme.space.xs,
   },
   primaryButton: {
     width: '100%',
