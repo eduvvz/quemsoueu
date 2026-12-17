@@ -299,7 +299,7 @@
       },
       "movies_tv_82": {
         "name": "Breaking Bad",
-        "description": "A crime drama about a teacher who enters the drug world."
+        "description": "A crime drama about a chemistry teacher who becomes a dangerous criminal."
       },
       "movies_tv_83": {
         "name": "Friends",
@@ -2982,8 +2982,8 @@
         "description": "Prepares coffee drinks."
       },
       "professions_43": {
-        "name": "Bartender",
-        "description": "Serves drinks at a bar."
+        "name": "Mail carrier",
+        "description": "Delivers letters and packages."
       },
       "professions_44": {
         "name": "Waiter",
@@ -3746,8 +3746,8 @@
         "description": "Global pizza delivery brand."
       },
       "famous_brands_58": {
-        "name": "Heineken",
-        "description": "International beer brand."
+        "name": "Lacoste",
+        "description": "French clothing brand with a crocodile logo."
       },
       "famous_brands_59": {
         "name": "Red Bull",
@@ -4689,7 +4689,7 @@
       },
       "brazilian_personalities_38": {
         "name": "Wagner Moura",
-        "description": "Brazilian actor from Elite Squad and Narcos."
+        "description": "Brazilian actor from Elite Squad and The Secret Agent."
       },
       "brazilian_personalities_39": {
         "name": "Lazaro Ramos",

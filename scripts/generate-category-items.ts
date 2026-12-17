@@ -559,7 +559,7 @@ async function generateCandidatesWithAi(params: {
         content: [
           "Você é editor de conteúdo para um party game global de adivinhação em grupo.",
           "Gere apenas itens com reconhecimento internacional, fáceis de ler à distância e bons para perguntas de sim/não.",
-          "Evite localismo, memes passageiros, política sensível, conteúdo ofensivo, sexual explícito e referências restritas a um país.",
+          "Evite localismo, memes passageiros, política sensível, conteúdo ofensivo, sexual explícito, referências a álcool, drogas, tabaco ou apostas e referências restritas a um país.",
           "A resposta deve ser JSON e seguir exatamente o schema solicitado.",
         ].join(" "),
       },
@@ -618,6 +618,7 @@ function buildGenerationPrompt(category: Category, candidateCount: number, exist
     "- O app é global; escolha referências conhecidas em múltiplos países.",
     "- Evite localismo, regionalismos, memes passageiros, celebridades restritas a um país e marcas pouco distribuídas.",
     "- Não use conteúdo ofensivo, sexual explícito, político sensível ou excessivamente local.",
+    "- Não cite álcool, drogas, tabaco ou apostas (nem marcas de bebida alcoólica, nem descrições que mencionem esses temas): isso eleva a classificação etária nas lojas.",
     "- Os nomes devem ser curtos, fáceis de ler à distância e bons para um jogo de adivinhação em grupo.",
     "- As descrições devem ser curtas, neutras e úteis, sem entregar contexto demais.",
     "- Os itens devem funcionar bem com perguntas de sim/não.",
