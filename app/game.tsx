@@ -569,7 +569,9 @@ export default function GameScreen() {
   }, [devicePosture]);
 
   useEffect(() => {
-    if (!isRoundActive || isFinished) {
+    // "Pronto! Agora vale" leads into the real round's own 3-2-1: a pause in between must
+    // not start a resume countdown hidden under it (the player would hear 3, 2, 3, 2, 1).
+    if (!isRoundActive || isFinished || isPracticeDoneVisible) {
       wasPausedDuringRoundRef.current = false;
       setResumeCountdown(null);
       return;
@@ -586,7 +588,14 @@ export default function GameScreen() {
       setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
       gameFeedback.countdown();
     }
-  }, [isAppPaused, isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
+  }, [
+    isAppPaused,
+    isFinished,
+    isOrientationBlocked,
+    isPracticeDoneVisible,
+    isRoundActive,
+    resumeCountdown,
+  ]);
 
   useEffect(() => {
     if (resumeCountdown === null) {
@@ -1240,6 +1249,8 @@ export default function GameScreen() {
       correct_count: practiceCountsRef.current.correct,
       pass_count: practiceCountsRef.current.pass,
     });
+    // Saved now: if the app dies during "Pronto! Agora vale", "Como jogar" must not return.
+    markTutorialDone();
     gameFeedback.end();
     setIsPracticeDoneVisible(true);
   }
