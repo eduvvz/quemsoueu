@@ -116,6 +116,11 @@
       "title": "Algo deu errado",
       "message": "O jogo encontrou um erro inesperado. Já fomos avisados.",
       "retry": "Tentar de novo"
+    },
+    "tracking": {
+      "title": "Antes de continuar",
+      "body": "Os anúncios mantêm o jogo grátis. Na próxima tela, você escolhe se eles podem ser personalizados.",
+      "continue": "Continuar"
     }
   }
 }

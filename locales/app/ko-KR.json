@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "나는 누구일까? 파티 게임"
+    "CFBundleDisplayName": "나는 누구일까? 파티 게임",
+    "NSUserTrackingUsageDescription": "이 식별자는 게임을 무료로 유지해 주는 더 관련성 높은 광고를 보여 주는 데 사용됩니다."
   },
   "android": {
     "app_name": "나는 누구일까? 파티 게임"

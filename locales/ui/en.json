@@ -116,6 +116,11 @@
       "title": "Something went wrong",
       "message": "The game hit an unexpected error. We've been notified.",
       "retry": "Try again"
+    },
+    "tracking": {
+      "title": "Before you continue",
+      "body": "Ads keep the game free. On the next screen, you choose whether they can be personalized.",
+      "continue": "Continue"
     }
   }
 }

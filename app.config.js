@@ -92,7 +92,7 @@ export default {
           androidAppId: admobAndroidAppId,
           iosAppId: admobIosAppId,
           userTrackingUsageDescription:
-            'Este identificador pode ser usado para entregar anuncios personalizados.',
+            'This identifier will be used to show you more relevant ads, which keep the game free.',
         },
       ],
     ],

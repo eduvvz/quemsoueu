@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "私は誰？パーティーゲーム"
+    "CFBundleDisplayName": "私は誰？パーティーゲーム",
+    "NSUserTrackingUsageDescription": "この識別子は、ゲームを無料で提供し続けるための、より関連性の高い広告の表示に使用されます。"
   },
   "android": {
     "app_name": "私は誰？パーティーゲーム"

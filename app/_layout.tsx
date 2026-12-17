@@ -1,14 +1,9 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import {
-  getTrackingPermissionsAsync,
-  PermissionStatus,
-  requestTrackingPermissionsAsync,
-} from 'expo-tracking-transparency';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   PostHogErrorBoundary,
@@ -92,73 +87,19 @@ export default function RootLayout() {
   const pathname = usePathname();
   const params = useGlobalSearchParams();
   const previousPathname = useRef<string | undefined>(undefined);
-  const [isBootstrapReady, setIsBootstrapReady] = useState(Platform.OS !== 'ios');
   const [errorBoundaryKey, setErrorBoundaryKey] = useState(0);
 
   useEffect(() => {
-    let isCancelled = false;
-
-    function waitForAppToBecomeActive() {
-      if (AppState.currentState === 'active') {
-        return Promise.resolve();
-      }
-
-      return new Promise<void>((resolve) => {
-        const subscription = AppState.addEventListener('change', (nextState) => {
-          if (nextState !== 'active') {
-            return;
-          }
-
-          subscription.remove();
-          resolve();
-        });
-      });
-    }
-
-    async function bootstrap() {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
-
-      if (Platform.OS !== 'ios') {
-        await initializeGoogleMobileAds();
-
-        if (!isCancelled) {
-          setIsBootstrapReady(true);
-        }
-        return;
-      }
-
-      await waitForAppToBecomeActive();
-
-      const currentPermission = await getTrackingPermissionsAsync();
-      if (currentPermission.status === PermissionStatus.UNDETERMINED) {
-        await requestTrackingPermissionsAsync();
-      }
-
-      await initializeGoogleMobileAds();
-
-      if (!isCancelled) {
-        setIsBootstrapReady(true);
-      }
-    }
-
-    void bootstrap();
-
-    return () => {
-      isCancelled = true;
-    };
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    // The tracking permission is asked after the first round (app/game.tsx); ads read its status per request.
+    void initializeGoogleMobileAds();
   }, []);
 
   useEffect(() => {
-    if (isBootstrapReady) {
-      reportRoundKilledInBackground();
-    }
-  }, [isBootstrapReady]);
+    reportRoundKilledInBackground();
+  }, []);
 
   useEffect(() => {
-    if (!isBootstrapReady) {
-      return;
-    }
-
     if (previousPathname.current !== pathname) {
       getPostHogClient().screen(pathname, {
         previous_screen: previousPathname.current ?? null,
@@ -166,18 +107,7 @@ export default function RootLayout() {
       });
       previousPathname.current = pathname;
     }
-  }, [isBootstrapReady, pathname, params]);
-
-  if (!isBootstrapReady) {
-    return (
-      <GestureHandlerRootView style={styles.root}>
-        <View style={styles.loadingScreen}>
-          <Text style={styles.loadingTitle}>Who Am I?</Text>
-          <Text style={styles.loadingCopy}>Preparing personalized ads…</Text>
-        </View>
-      </GestureHandlerRootView>
-    );
-  }
+  }, [pathname, params]);
 
   return (
     <GestureHandlerRootView style={styles.root}>

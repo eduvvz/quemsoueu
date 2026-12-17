@@ -116,6 +116,11 @@
       "title": "Algo salió mal",
       "message": "El juego tuvo un error inesperado. Ya nos avisaron.",
       "retry": "Intentar de nuevo"
+    },
+    "tracking": {
+      "title": "Antes de continuar",
+      "body": "Los anuncios mantienen el juego gratis. En la siguiente pantalla, tú eliges si pueden personalizarse.",
+      "continue": "Continuar"
     }
   }
 }

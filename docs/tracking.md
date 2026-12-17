@@ -38,6 +38,8 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | `tutorial_started` | Tela "Como jogar" aberta (`time_mode`) |
 | `tutorial_practice_started` | Começou o treino (`card_count`) |
 | `tutorial_completed` | Terminou as cartas do treino |
+| `tracking_preprompt_shown` | Pré-tela do ATT exibida, depois da primeira rodada completa (iOS) |
+| `tracking_permission_result` | Respondeu o aviso do sistema. Propriedade `status`: `granted` / `denied` / `undetermined` |
 | `tutorial_skipped` | Pulou (`step`: `intro` / `practice`) |
 | `locked_category_notice_shown` | Tocou num deck PRO antes da primeira partida (no lugar do paywall) |
 | `home_start_tapped` | "Jogar agora" na home |

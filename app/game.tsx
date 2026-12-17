@@ -1,6 +1,7 @@
 import { Accelerometer, DeviceMotion, DeviceMotionOrientation } from 'expo-sensors';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { getTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -20,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FirstRunTutorial } from '@/components/FirstRunTutorial';
 import { PremiumOfferModal } from '@/components/PremiumOfferModal';
+import { toTrackingStatus, TrackingPrePrompt } from '@/components/TrackingPrePrompt';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
 import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
@@ -40,7 +42,11 @@ import {
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
+import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
 import { INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
+
+// ATT is offered at most once per app process, even if the game screen remounts.
+let trackingOfferedThisSession = false;
 
 const TIME_MODES = {
   quick: 60,
@@ -275,6 +281,10 @@ export default function GameScreen() {
   // break: that's when the group passes the phone along.
   const didInterruptThisBreakRef = useRef(false);
   const postRoundPaywallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const trackingOfferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPostRoundPaywallOpenRef = useRef(false);
+  isPostRoundPaywallOpenRef.current = isPostRoundPaywallOpen;
+  const [isTrackingPrePromptVisible, setIsTrackingPrePromptVisible] = useState(false);
   const wasPausedDuringRoundRef = useRef(false);
 
   const hasItems = items.length > 0;
@@ -600,9 +610,35 @@ export default function GameScreen() {
         setIsPostRoundPaywallOpen(true);
       }, 1300);
     }
+
+    // After the paywall's 1300 ms: ask for tracking only if no paywall took this break.
+    if (trackingOfferTimerRef.current) {
+      clearTimeout(trackingOfferTimerRef.current);
+    }
+    trackingOfferTimerRef.current = setTimeout(() => {
+      trackingOfferTimerRef.current = null;
+      void getTrackingPermissionsAsync()
+        .then((permission) => {
+          const shouldOffer = shouldOfferTrackingPrompt({
+            platform: Platform.OS,
+            status: toTrackingStatus(permission.status),
+            completedRounds,
+            alreadyOfferedThisSession: trackingOfferedThisSession,
+            isPracticeRound,
+            isPaywallOpen: isPostRoundPaywallOpenRef.current || didInterruptThisBreakRef.current,
+          });
+
+          if (shouldOffer) {
+            trackingOfferedThisSession = true;
+            setIsTrackingPrePromptVisible(true);
+          }
+        })
+        .catch((error) => console.warn('Could not read tracking permission', error));
+    }, 1500);
   }, [
     currentItem,
     isFinished,
+    isPracticeRound,
     isRoundActive,
     markPostRoundPaywallShown,
     markRoundCompleted,
@@ -624,6 +660,9 @@ export default function GameScreen() {
     return () => {
       if (postRoundPaywallTimerRef.current) {
         clearTimeout(postRoundPaywallTimerRef.current);
+      }
+      if (trackingOfferTimerRef.current) {
+        clearTimeout(trackingOfferTimerRef.current);
       }
     };
   }, []);
@@ -982,6 +1021,15 @@ export default function GameScreen() {
     postRoundPaywallTimerRef.current = null;
   }
 
+  function clearTrackingOfferTimer() {
+    if (!trackingOfferTimerRef.current) {
+      return;
+    }
+
+    clearTimeout(trackingOfferTimerRef.current);
+    trackingOfferTimerRef.current = null;
+  }
+
   function resetRound(nextTimeMode = selectedTimeMode) {
     flashOpacity.stopAnimation();
     contentScale.stopAnimation();
@@ -997,6 +1045,8 @@ export default function GameScreen() {
       progress.setValue(0);
     });
     clearPostRoundPaywallTimer();
+    clearTrackingOfferTimer();
+    setIsTrackingPrePromptVisible(false);
     setIsConfettiVisible(false);
     setFeedbackTone(null);
     setTimeLeft(TIME_MODES[nextTimeMode]);
@@ -1604,6 +1654,10 @@ export default function GameScreen() {
           </View>
         )}
       </View>
+      <TrackingPrePrompt
+        visible={isTrackingPrePromptVisible}
+        onDone={() => setIsTrackingPrePromptVisible(false)}
+      />
       <PremiumOfferModal
         trigger="post_round"
         visible={isPostRoundPaywallOpen}

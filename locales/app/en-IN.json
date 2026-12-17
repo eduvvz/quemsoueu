@@ -1,6 +1,7 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Who Am I? Guessing Game"
+    "CFBundleDisplayName": "Who Am I? Guessing Game",
+    "NSUserTrackingUsageDescription": "This identifier will be used to show you more relevant ads, which keep the game free."
   },
   "android": {
     "app_name": "Who Am I? Guessing Game"
