@@ -93,7 +93,9 @@ function shouldOfferTrackingPrompt(input: {
   status: 'undetermined' | 'granted' | 'denied' | 'restricted';
   completedRounds: number;
   alreadyOfferedThisSession: boolean;
-}): boolean; // true só se ios, undetermined, completedRounds >= 1, e ainda não ofertado
+  isPracticeRound: boolean;
+  isPaywallOpen: boolean;
+}): boolean; // true só se ios, undetermined, completedRounds >= 1, ainda não ofertado, fora do treino e sem paywall aberto
 ```
 
 - Na tela de resultado, 1500 ms depois do fim da rodada, se a regra der `true` e não houver paywall pós-rodada aberto, mostra `TrackingPrePrompt`: título e uma frase ("Os anúncios mantêm o jogo grátis. Na próxima tela, você escolhe se eles podem ser personalizados.") e um único botão "Continuar", que chama `requestTrackingPermissionsAsync()` e fecha a pré-tela. Sem botão que pule o pedido do sistema.
