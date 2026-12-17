@@ -2,11 +2,11 @@ import categoriesData from '@/assets/categories/categories.json';
 
 export type Category = (typeof categoriesData)[number];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 // The daily rotation flips at midnight in Brasília (UTC-3, no DST since 2019), the
 // main market. A fixed offset keeps it the same category for every player at any
 // moment, wherever they are.
-const ROTATION_UTC_OFFSET_MS = -3 * 60 * 60 * 1000;
+export const ROTATION_UTC_OFFSET_MS = -3 * 60 * 60 * 1000;
 
 export const categories: Category[] = [...categoriesData].sort(
   (first, second) => first.order - second.order
