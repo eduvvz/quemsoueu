@@ -1,9 +1,16 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import {
+  Rubik_500Medium,
+  Rubik_700Bold,
+  Rubik_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/rubik';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   PostHogErrorBoundary,
@@ -12,6 +19,8 @@ import {
   type SurveyAppearance,
 } from 'posthog-react-native';
 
+import { GameButton } from '@/components/ui/GameButton';
+import { GameText } from '@/components/ui/GameText';
 import { initializeGoogleMobileAds } from '@/lib/admob';
 import { gameFeedback } from '@/lib/game-feedback';
 import { t } from '@/lib/i18n';
@@ -19,32 +28,36 @@ import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { RevenueCatProvider, useRevenueCat } from '@/lib/revenuecat';
 import { reportRoundKilledInBackground } from '@/lib/round-tracking';
+import { shouldHideSplash } from '@/lib/splash';
+import { theme } from '@/lib/theme';
+
+// Keeps the native splash up until the fonts are ready (see RootLayout).
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Game colors for surveys. A survey's own appearance set in PostHog still wins.
 const surveyAppearance: SurveyAppearance = {
-  backgroundColor: '#111827',
-  textColor: '#FFFFFF',
-  borderColor: '#374151',
-  submitButtonColor: '#FDD400',
-  submitButtonTextColor: '#111827',
-  ratingButtonColor: '#1F2937',
-  ratingButtonActiveColor: '#FDD400',
-  inputBackground: '#1F2937',
-  inputTextColor: '#FFFFFF',
+  backgroundColor: theme.colors.background,
+  textColor: theme.colors.text,
+  borderColor: theme.colors.surfaceRaised,
+  submitButtonColor: theme.colors.accent,
+  submitButtonTextColor: theme.colors.onAccent,
+  ratingButtonColor: theme.colors.surface,
+  ratingButtonActiveColor: theme.colors.accent,
+  inputBackground: theme.colors.surface,
+  inputTextColor: theme.colors.text,
 };
 
 /** Shown when a render error escapes a screen. The boundary already sent the $exception. */
 function ErrorFallback({ onRetry }: { onRetry: () => void }) {
   return (
-    <View style={styles.loadingScreen}>
-      <Text style={styles.loadingTitle}>{t('app.error.title')}</Text>
-      <Text style={styles.loadingCopy}>{t('app.error.message')}</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onRetry}
-        style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
-        <Text style={styles.retryLabel}>{t('app.error.retry')}</Text>
-      </Pressable>
+    <View style={styles.errorScreen}>
+      <GameText variant="title" style={styles.centered}>
+        {t('app.error.title')}
+      </GameText>
+      <GameText tone="muted" style={styles.centered}>
+        {t('app.error.message')}
+      </GameText>
+      <GameButton label={t('app.error.retry')} onPress={onRetry} style={styles.retryButton} />
     </View>
   );
 }
@@ -89,6 +102,20 @@ export default function RootLayout() {
   const params = useGlobalSearchParams();
   const previousPathname = useRef<string | undefined>(undefined);
   const [errorBoundaryKey, setErrorBoundaryKey] = useState(0);
+  const [fontsLoaded, fontError] = useFonts({ Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold });
+  const isReady = shouldHideSplash(fontsLoaded, fontError);
+
+  useEffect(() => {
+    if (!isReady) {
+      return;
+    }
+
+    if (fontError) {
+      console.warn('[fonts] Rubik failed to load; using the system font', fontError);
+    }
+
+    SplashScreen.hideAsync().catch(() => {});
+  }, [fontError, isReady]);
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
@@ -113,6 +140,10 @@ export default function RootLayout() {
       previousPathname.current = pathname;
     }
   }, [pathname, params]);
+
+  if (!isReady) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -161,38 +192,18 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  loadingScreen: {
+  errorScreen: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    backgroundColor: '#111827',
-    paddingHorizontal: 24,
+    gap: theme.space.md,
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.space.xl,
   },
-  loadingTitle: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '900',
-  },
-  loadingCopy: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-    fontWeight: '600',
+  centered: {
     textAlign: 'center',
   },
   retryButton: {
-    marginTop: 12,
-    borderRadius: 999,
-    backgroundColor: '#FDD400',
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-  },
-  retryButtonPressed: {
-    opacity: 0.8,
-  },
-  retryLabel: {
-    color: '#111827',
-    fontSize: 16,
-    fontWeight: '900',
+    marginTop: theme.space.md,
   },
 });

@@ -45,20 +45,14 @@
       "correct": "Acertou",
       "finished": "Partida encerrada",
       "timeUp": "Tempo esgotado",
-      "scoreLabel": "Acertos",
-      "passLabel": "Passes",
-      "correctDetails": "Acertos",
-      "noCorrect": "Nenhum acerto",
-      "deckLabel": "Deck",
       "currentPrompt": "Quem sou eu?",
-      "feedbackCorrect": "Ponto",
+      "feedbackCorrect": "Acertou!",
       "feedbackPass": "Passou",
       "empty": "Nenhum item encontrado.",
       "paused": "Pausado",
       "tutorialDown": "Abaixe a cabeça para acertar",
       "tutorialUp": "Levante a cabeça para passar",
       "resumeCountdown": "Prepare-se",
-      "tiltHint": "Abaixe a cabeça se acertou, levante para passar. Ou use os botões.",
       "tiltHintPortraitTitle": "Posicione o celular na horizontal",
       "tiltHintPortrait": "Vire o celular para continuar.",
       "firstRun": {
@@ -74,7 +68,20 @@
       "nextPlayer": "Próximo jogador",
       "changeDeck": "Trocar deck",
       "close": "Fechar",
-      "noPasses": "Nenhum passe"
+      "scoreCount": {
+        "one": "%{count} acerto",
+        "other": "%{count} acertos"
+      },
+      "correctCount": {
+        "one": "acerto",
+        "other": "acertos"
+      },
+      "passCount": {
+        "one": "passe",
+        "other": "passes"
+      },
+      "passedTag": "passou",
+      "noCards": "Nenhuma carta nesta rodada"
     },
     "premium": {
       "offerBadge": "Premium",

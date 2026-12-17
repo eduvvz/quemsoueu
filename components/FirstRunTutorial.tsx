@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GameButton } from '@/components/ui/GameButton';
+import { GameText } from '@/components/ui/GameText';
 import { t } from '@/lib/i18n';
+import { theme } from '@/lib/theme';
 
 type FirstRunTutorialProps = {
   practiceCardCount: number;
@@ -66,14 +69,18 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
           styles.content,
           { paddingTop: insets.top + 20, paddingBottom: Math.max(insets.bottom + 20, 28) },
         ]}>
-        <Text style={styles.title}>{t('app.game.firstRun.title')}</Text>
+        <GameText variant="title" style={styles.centered}>
+          {t('app.game.firstRun.title')}
+        </GameText>
 
         <View style={styles.demo}>
           <Animated.Text style={[styles.demoLabel, styles.demoPass, { opacity: passOpacity }]}>
             {`↑ ${t('app.game.pass')}`}
           </Animated.Text>
           <Animated.View style={[styles.phone, { transform: [{ perspective: 600 }, { rotateX }] }]}>
-            <Text style={styles.phoneText}>{t('app.game.currentPrompt')}</Text>
+            <GameText variant="label" tone="onAccent" style={styles.centered}>
+              {t('app.game.currentPrompt')}
+            </GameText>
           </Animated.View>
           <Animated.Text style={[styles.demoLabel, styles.demoCorrect, { opacity: correctOpacity }]}>
             {`↓ ${t('app.game.correct')}`}
@@ -81,23 +88,19 @@ export function FirstRunTutorial({ practiceCardCount, onPractice, onSkip }: Firs
         </View>
 
         <View style={styles.steps}>
-          <Text style={styles.step}>{t('app.game.firstRun.stepHold')}</Text>
-          <Text style={styles.step}>{t('app.game.firstRun.stepCorrect')}</Text>
-          <Text style={styles.step}>{t('app.game.firstRun.stepPass')}</Text>
+          {(['stepHold', 'stepCorrect', 'stepPass'] as const).map((step) => (
+            <View key={step} style={styles.step}>
+              <GameText>{t(`app.game.firstRun.${step}`)}</GameText>
+            </View>
+          ))}
         </View>
 
-        <Pressable
+        <GameButton
+          label={t('app.game.firstRun.practice', { count: practiceCardCount })}
           onPress={onPractice}
-          style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
-          <Text style={styles.primaryButtonText}>
-            {t('app.game.firstRun.practice', { count: practiceCardCount })}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={onSkip}
-          style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-          <Text style={styles.secondaryButtonText}>{t('app.game.firstRun.skip')}</Text>
-        </Pressable>
+          style={styles.primaryButton}
+        />
+        <GameButton variant="link" label={t('app.game.firstRun.skip')} onPress={onSkip} />
       </ScrollView>
     </View>
   );
@@ -107,96 +110,57 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 10,
-    backgroundColor: '#111827',
+    backgroundColor: theme.colors.background,
   },
   content: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 18,
-    paddingHorizontal: 22,
+    gap: theme.space.lg,
+    paddingHorizontal: theme.space.xl,
   },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: '900',
+  centered: {
     textAlign: 'center',
   },
   demo: {
     width: '100%',
     maxWidth: 420,
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 12,
+    gap: theme.space.md,
+    paddingVertical: theme.space.md,
   },
   demoLabel: {
+    ...theme.type.heading,
     flexShrink: 1,
-    fontSize: 15,
-    fontWeight: '900',
   },
   demoPass: {
-    color: '#F87171',
+    color: theme.colors.pass,
   },
   demoCorrect: {
-    color: '#4ADE80',
+    color: theme.colors.correct,
   },
   phone: {
     width: 150,
     height: 84,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FACC15',
-    paddingHorizontal: 8,
-  },
-  phoneText: {
-    color: '#111827',
-    fontSize: 15,
-    fontWeight: '900',
-    textAlign: 'center',
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.accent,
+    paddingHorizontal: theme.space.sm,
   },
   steps: {
     width: '100%',
     maxWidth: 460,
-    gap: 10,
+    gap: theme.space.sm,
   },
   step: {
-    overflow: 'hidden',
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 21,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.md,
   },
   primaryButton: {
     width: '100%',
     maxWidth: 460,
-    alignItems: 'center',
-    borderRadius: 999,
-    backgroundColor: '#FACC15',
-    paddingVertical: 16,
-  },
-  primaryButtonText: {
-    color: '#111827',
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  secondaryButton: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  secondaryButtonText: {
-    color: 'rgba(255, 255, 255, 0.72)',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.82,
   },
 });

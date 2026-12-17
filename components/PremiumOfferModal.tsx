@@ -5,13 +5,16 @@ import {
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GameButton } from '@/components/ui/GameButton';
+import { GameText } from '@/components/ui/GameText';
 import { t } from '@/lib/i18n';
 import { monetizationConfig, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import type { PurchaseTrigger } from '@/lib/revenuecat';
+import { theme } from '@/lib/theme';
 
 type PremiumOfferModalProps = {
   visible: boolean;
@@ -94,7 +97,7 @@ export function PremiumOfferModal({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
-        opacity={0.62}
+        opacity={1}
         pressBehavior="close"
         style={[props.style, styles.backdrop]}
       />
@@ -162,28 +165,35 @@ export function PremiumOfferModal({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.sheetContent,
-          { paddingBottom: Math.max(insets.bottom + 22, 32) },
+          { paddingBottom: Math.max(insets.bottom + theme.space.xl, theme.space.xxl) },
         ]}>
         <View style={styles.hero}>
-          <View style={styles.crownMark}>
-            <Text style={styles.crownText}>{t('app.premium.offerBadge')}</Text>
+          <View style={styles.badge}>
+            <GameText variant="label" tone="accent">
+              {t('app.premium.offerBadge')}
+            </GameText>
           </View>
-          <Text style={styles.title}>
+          <GameText variant="title" style={styles.centered}>
             {categoryName
               ? t('app.premium.titleCategory', { category: categoryName })
               : t('app.premium.title')}
-          </Text>
-          <Text style={styles.subtitle}>{t('app.premium.subtitle')}</Text>
+          </GameText>
+          <GameText tone="muted" style={styles.centered}>
+            {t('app.premium.subtitle')}
+          </GameText>
         </View>
 
         <View style={styles.benefits}>
-          <Text style={styles.benefit}>{t('app.premium.benefitNoAds')}</Text>
-          <Text style={styles.benefit}>{t('app.premium.benefitAllCategories')}</Text>
-          <Text style={styles.benefit}>{t('app.premium.benefitUnlimitedPlay')}</Text>
+          {['benefitNoAds', 'benefitAllCategories', 'benefitUnlimitedPlay'].map((key) => (
+            <View key={key} style={styles.benefit}>
+              <GameText variant="label">{t(`app.premium.${key}`)}</GameText>
+            </View>
+          ))}
         </View>
 
         <View style={styles.options}>
           <Pressable
+            accessibilityRole="button"
             disabled={isPurchaseLoading}
             onPress={onUnlock24hPass}
             style={({ pressed }) => [
@@ -192,21 +202,30 @@ export function PremiumOfferModal({
               isPurchaseLoading && styles.optionDisabled,
               pressed && styles.pressed,
             ]}>
-            <View style={styles.valueBadge}>
-              <Text style={styles.valueBadgeText}>{t('app.premium.mostPopular')}</Text>
+            <View style={[styles.valueBadge, styles.valueBadgeOnAccent]}>
+              <GameText variant="label">{t('app.premium.mostPopular')}</GameText>
             </View>
             <View style={styles.optionCopy}>
-              <Text style={styles.optionKickerInverse}>{t('app.premium.passLabel')}</Text>
-              <Text style={styles.optionTitleInverse}>{t('app.premium.passTitle')}</Text>
-              <Text style={styles.optionDescriptionInverse}>{t('app.premium.passDescription')}</Text>
+              <GameText variant="label" tone="onAccent">
+                {t('app.premium.passLabel')}
+              </GameText>
+              <GameText variant="heading" tone="onAccent">
+                {t('app.premium.passTitle')}
+              </GameText>
+              <GameText tone="onAccent">{t('app.premium.passDescription')}</GameText>
             </View>
             <View style={styles.optionFooter}>
-              <Text style={styles.optionPriceInverse}>{passPriceLabel}</Text>
-              <Text style={styles.optionActionInverse}>{paidActionLabel}</Text>
+              <GameText variant="title" tone="onAccent" style={styles.tabular}>
+                {passPriceLabel}
+              </GameText>
+              <GameText variant="label" tone="onAccent">
+                {paidActionLabel}
+              </GameText>
             </View>
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
             disabled={isPurchaseLoading}
             onPress={onUnlockLifetime}
             style={({ pressed }) => [
@@ -215,24 +234,34 @@ export function PremiumOfferModal({
               isPurchaseLoading && styles.optionDisabled,
               pressed && styles.pressed,
             ]}>
-            <View style={[styles.valueBadge, styles.valueBadgeSecondary]}>
-              <Text style={[styles.valueBadgeText, styles.valueBadgeTextSecondary]}>
+            <View style={[styles.valueBadge, styles.valueBadgeOutline]}>
+              <GameText variant="label" tone="accent">
                 {t('app.premium.bestValue')}
-              </Text>
+              </GameText>
             </View>
             <View style={styles.optionCopy}>
-              <Text style={styles.optionKicker}>{t('app.premium.lifetimeLabel')}</Text>
-              <Text style={styles.optionTitle}>{t('app.premium.lifetimeTitle')}</Text>
-              <Text style={styles.optionDescription}>{t('app.premium.lifetimeDescription')}</Text>
+              <GameText variant="label" tone="accent">
+                {t('app.premium.lifetimeLabel')}
+              </GameText>
+              <GameText variant="heading">{t('app.premium.lifetimeTitle')}</GameText>
+              <GameText tone="muted">{t('app.premium.lifetimeDescription')}</GameText>
             </View>
             <View style={styles.optionFooter}>
-              <Text style={styles.optionPrice}>{lifetimePriceLabel}</Text>
-              <Text style={styles.optionAction}>{lifetimeActionLabel}</Text>
+              <GameText variant="title" style={styles.tabular}>
+                {lifetimePriceLabel}
+              </GameText>
+              <GameText variant="label" tone="accent">
+                {lifetimeActionLabel}
+              </GameText>
             </View>
           </Pressable>
         </View>
 
-        {purchaseError ? <Text style={styles.errorText}>{purchaseError}</Text> : null}
+        {purchaseError ? (
+          <GameText variant="label" style={styles.errorText}>
+            {purchaseError}
+          </GameText>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
@@ -246,67 +275,53 @@ export function PremiumOfferModal({
             isFreeDisabled && styles.optionDisabled,
             pressed && styles.pressed,
           ]}>
-          <Text style={styles.freeLinkText}>{freeActionLabel}</Text>
-          <Text style={styles.freeLinkDescription}>
+          <GameText variant="heading" style={styles.freeLinkText}>
+            {freeActionLabel}
+          </GameText>
+          <GameText variant="label" tone="muted" style={styles.centered}>
             {t(
               isCategoryUnlock ? 'app.premium.freeDescription' : 'app.premium.freeDescriptionBrowse',
               { rounds: monetizationConfig.free.sessionRoundsPerAd }
             )}
-          </Text>
+          </GameText>
         </Pressable>
         {rewardedAdError ? (
-          <Text accessibilityRole="alert" style={styles.errorText}>
+          <GameText accessibilityRole="alert" variant="label" style={styles.errorText}>
             {rewardedAdError}
-          </Text>
+          </GameText>
         ) : null}
 
         <View style={styles.utilityActions}>
           {onOpenRevenueCatPaywall ? (
-            <Pressable
+            <GameButton
+              variant="link"
+              label={t('app.premium.revenueCatPaywall')}
               disabled={isPurchaseLoading}
               onPress={() => {
                 alternativeRef.current = 'revenuecat_paywall';
                 onOpenRevenueCatPaywall();
               }}
-              style={({ pressed }) => [
-                styles.utilityButton,
-                pressed && styles.pressed,
-                isPurchaseLoading && styles.optionDisabled,
-              ]}>
-              <Text style={styles.utilityButtonText}>{t('app.premium.revenueCatPaywall')}</Text>
-            </Pressable>
+            />
           ) : null}
-
           {onRestorePurchases ? (
-            <Pressable
+            <GameButton
+              variant="link"
+              label={t('app.premium.restorePurchases')}
               disabled={isPurchaseLoading}
               onPress={onRestorePurchases}
-              style={({ pressed }) => [
-                styles.utilityButton,
-                pressed && styles.pressed,
-                isPurchaseLoading && styles.optionDisabled,
-              ]}>
-              <Text style={styles.utilityButtonText}>{t('app.premium.restorePurchases')}</Text>
-            </Pressable>
+            />
           ) : null}
-
           {onOpenCustomerCenter ? (
-            <Pressable
+            <GameButton
+              variant="link"
+              label={t('app.premium.managePurchases')}
               disabled={isPurchaseLoading}
               onPress={onOpenCustomerCenter}
-              style={({ pressed }) => [
-                styles.utilityButton,
-                pressed && styles.pressed,
-                isPurchaseLoading && styles.optionDisabled,
-              ]}>
-              <Text style={styles.utilityButtonText}>{t('app.premium.managePurchases')}</Text>
-            </Pressable>
+            />
           ) : null}
         </View>
 
-        <Pressable onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-          <Text style={styles.closeText}>{t('app.premium.notNow')}</Text>
-        </Pressable>
+        <GameButton variant="link" label={t('app.premium.notNow')} onPress={onClose} />
       </BottomSheetScrollView>
     </BottomSheetModal>
   );
@@ -314,246 +329,119 @@ export function PremiumOfferModal({
 
 const styles = StyleSheet.create({
   backdrop: {
-    backgroundColor: 'rgba(3, 7, 18, 0.62)',
+    backgroundColor: theme.colors.overlay,
   },
   sheetBackground: {
-    backgroundColor: '#FFF8EA',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: theme.colors.background,
+    borderTopLeftRadius: theme.radius.lg,
+    borderTopRightRadius: theme.radius.lg,
   },
   sheetContent: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    shadowColor: '#030712',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.18,
-    shadowRadius: 26,
-    elevation: 18,
+    gap: theme.space.lg,
+    paddingHorizontal: theme.space.lg,
+    paddingTop: theme.space.sm,
   },
   handle: {
     width: 46,
     height: 5,
-    borderRadius: 999,
-    backgroundColor: '#D6C5A1',
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.textMuted,
+  },
+  centered: {
+    textAlign: 'center',
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
   hero: {
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: theme.space.sm,
+    paddingHorizontal: theme.space.sm,
   },
-  crownMark: {
-    minWidth: 76,
-    alignItems: 'center',
-    borderRadius: 999,
-    backgroundColor: '#111827',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  crownText: {
-    color: '#FDE68A',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  title: {
-    color: '#16120C',
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: '#6B5A39',
-    fontSize: 14,
-    lineHeight: 19,
-    textAlign: 'center',
+  badge: {
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.colors.accent,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.xs,
   },
   benefits: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'center',
-    marginTop: 10,
+    gap: theme.space.sm,
   },
   benefit: {
-    overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    color: '#111827',
-    fontSize: 11,
-    fontWeight: '900',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.xs,
   },
   options: {
-    gap: 9,
-    marginTop: 14,
+    gap: theme.space.md,
   },
   option: {
-    borderRadius: 17,
-    padding: 14,
+    gap: theme.space.md,
+    borderRadius: theme.radius.md,
+    padding: theme.space.lg,
   },
   optionPass: {
-    backgroundColor: '#111827',
-    borderWidth: 1,
-    borderColor: '#111827',
-    shadowColor: '#F97316',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.18,
-    shadowRadius: 22,
-    elevation: 10,
+    backgroundColor: theme.colors.accent,
   },
   optionLifetime: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surface,
     borderWidth: 2,
-    borderColor: '#111827',
+    borderColor: theme.colors.accent,
   },
   optionDisabled: {
-    opacity: 0.52,
+    opacity: 0.5,
   },
   pressed: {
-    opacity: 0.86,
     transform: [{ scale: 0.99 }],
   },
   optionCopy: {
-    gap: 4,
-    paddingRight: 82,
-  },
-  optionKicker: {
-    color: '#F97316',
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
-  optionKickerInverse: {
-    color: '#FDE68A',
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
-  optionTitle: {
-    color: '#16120C',
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  optionTitleInverse: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  optionDescription: {
-    color: '#6B5A39',
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  optionDescriptionInverse: {
-    color: 'rgba(255, 255, 255, 0.76)',
-    fontSize: 13,
-    lineHeight: 18,
+    gap: theme.space.xs,
+    paddingRight: 96,
   },
   optionFooter: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  optionPrice: {
-    color: '#16120C',
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  optionPriceInverse: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  optionAction: {
-    color: '#111827',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  optionActionInverse: {
-    color: '#FDE68A',
-    fontSize: 13,
-    fontWeight: '900',
   },
   valueBadge: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    borderRadius: 999,
-    backgroundColor: '#F97316',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    top: theme.space.md,
+    right: theme.space.md,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: theme.space.xs,
   },
-  valueBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '900',
+  valueBadgeOnAccent: {
+    backgroundColor: theme.colors.onAccent,
   },
-  valueBadgeSecondary: {
-    backgroundColor: 'transparent',
+  valueBadgeOutline: {
     borderWidth: 1,
-    borderColor: '#F97316',
-  },
-  valueBadgeTextSecondary: {
-    color: '#C2410C',
+    borderColor: theme.colors.accent,
   },
   freeLink: {
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    gap: 2,
-    marginTop: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: theme.space.xs,
+    paddingHorizontal: theme.space.md,
   },
   freeLinkText: {
-    color: '#111827',
-    fontSize: 15,
-    fontWeight: '800',
+    textAlign: 'center',
     textDecorationLine: 'underline',
   },
-  freeLinkDescription: {
-    color: '#6B5A39',
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-  },
   errorText: {
-    color: '#B91C1C',
-    fontSize: 12,
-    fontWeight: '800',
-    lineHeight: 17,
-    marginTop: 8,
+    color: theme.colors.pass,
     textAlign: 'center',
   },
   utilityActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'center',
-    marginTop: 12,
-  },
-  utilityButton: {
-    minHeight: 34,
-    justifyContent: 'center',
-    borderRadius: 999,
-    backgroundColor: 'rgba(17, 24, 39, 0.08)',
-    paddingHorizontal: 12,
-  },
-  utilityButtonText: {
-    color: '#111827',
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  close: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 42,
-    marginTop: 6,
-  },
-  closeText: {
-    color: '#6B5A39',
-    fontSize: 15,
-    fontWeight: '800',
+    columnGap: theme.space.lg,
   },
 });

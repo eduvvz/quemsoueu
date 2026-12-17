@@ -45,20 +45,14 @@
       "correct": "Acertó",
       "finished": "Partida finalizada",
       "timeUp": "Se acabó el tiempo",
-      "scoreLabel": "Aciertos",
-      "passLabel": "Pases",
-      "correctDetails": "Aciertos",
-      "noCorrect": "Ningún acierto",
-      "deckLabel": "Deck",
       "currentPrompt": "¿Quién soy?",
-      "feedbackCorrect": "Punto",
-      "feedbackPass": "Paso",
+      "feedbackCorrect": "¡Acertó!",
+      "feedbackPass": "Pasó",
       "empty": "No se encontraron elementos.",
       "paused": "Pausado",
       "tutorialDown": "Baja la cabeza para acertar",
       "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
-      "tiltHint": "Baja la cabeza si acertaste, levántala para pasar. O usa los botones.",
       "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
       "tiltHintPortrait": "Gira el teléfono para continuar.",
       "firstRun": {
@@ -74,7 +68,20 @@
       "nextPlayer": "Siguiente jugador",
       "changeDeck": "Cambiar mazo",
       "close": "Cerrar",
-      "noPasses": "Ningún pase"
+      "scoreCount": {
+        "one": "%{count} acierto",
+        "other": "%{count} aciertos"
+      },
+      "correctCount": {
+        "one": "acierto",
+        "other": "aciertos"
+      },
+      "passCount": {
+        "one": "pase",
+        "other": "pases"
+      },
+      "passedTag": "pasó",
+      "noCards": "Ninguna carta en esta ronda"
     },
     "premium": {
       "offerBadge": "Premium",
