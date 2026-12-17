@@ -15,6 +15,7 @@ const SOUND_SOURCES: Record<SoundName, number> = {
 
 let players: Partial<Record<SoundName, AudioPlayer>> = {};
 let preparePromise: Promise<void> | null = null;
+let generation = 0;
 
 function warn(message: string, error: unknown) {
   console.warn(`[game-feedback] ${message}`, error);
@@ -27,7 +28,7 @@ function playSound(name: SoundName) {
     return;
   }
 
-  player.seekTo(0);
+  Promise.resolve(player.seekTo(0)).catch((error) => warn('seekTo failed', error));
   player.play();
 }
 
@@ -35,11 +36,15 @@ function runHaptic(task: () => Promise<void>) {
   task().catch((error) => warn('haptics failed', error));
 }
 
-async function doPrepare() {
+async function doPrepare(ownGeneration: number) {
   await setAudioModeAsync({
     playsInSilentMode: true,
     interruptionMode: 'mixWithOthers',
   });
+
+  if (ownGeneration !== generation) {
+    return;
+  }
 
   const created: Partial<Record<SoundName, AudioPlayer>> = {};
 
@@ -47,7 +52,22 @@ async function doPrepare() {
     created[name] = createAudioPlayer(SOUND_SOURCES[name]);
   }
 
+  if (ownGeneration !== generation) {
+    removePlayers(created);
+    return;
+  }
+
   players = created;
+}
+
+function removePlayers(set: Partial<Record<SoundName, AudioPlayer>>) {
+  for (const player of Object.values(set)) {
+    try {
+      player?.remove();
+    } catch (error) {
+      warn('release failed', error);
+    }
+  }
 }
 
 export const gameFeedback = {
@@ -57,9 +77,14 @@ export const gameFeedback = {
     }
 
     if (!preparePromise) {
-      preparePromise = doPrepare().catch((error) => {
+      const ownGeneration = generation;
+
+      preparePromise = doPrepare(ownGeneration).catch((error) => {
         warn('prepare failed', error);
-        preparePromise = null;
+
+        if (ownGeneration === generation) {
+          preparePromise = null;
+        }
       });
     }
 
@@ -69,16 +94,10 @@ export const gameFeedback = {
   release() {
     const current = players;
 
+    generation += 1;
     players = {};
     preparePromise = null;
-
-    for (const player of Object.values(current)) {
-      try {
-        player?.remove();
-      } catch (error) {
-        warn('release failed', error);
-      }
-    }
+    removePlayers(current);
   },
 
   correct() {
