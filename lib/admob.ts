@@ -22,7 +22,10 @@ const REWARDED_LOAD_TIMEOUT_MS = 15_000;
 const REWARDED_SHOW_SAFETY_TIMEOUT_MS = 120_000;
 const REWARDED_CLOSE_GRACE_MS = 700;
 const INTERSTITIAL_LOAD_TIMEOUT_MS = 8_000;
+const CONSENT_DEBUG_GEOGRAPHY = extra.admobConsentDebugGeography as string | undefined;
+const CONSENT_TEST_DEVICE_IDS = extra.admobConsentTestDeviceIds as string | undefined;
 let mobileAdsInitializationPromise: Promise<void> | null = null;
+let adsConsentPromise: Promise<boolean> | null = null;
 
 type AdFormat = 'rewarded' | 'interstitial';
 type AdLifecycleStage =
@@ -30,6 +33,9 @@ type AdLifecycleStage =
   | 'init_succeeded'
   | 'init_failed'
   | 'init_skipped_missing_app_id'
+  | 'init_skipped_no_consent'
+  | 'consent_resolved'
+  | 'consent_failed'
   | 'ad_request_started'
   | 'ad_request_loaded'
   | 'ad_request_opened'
@@ -91,6 +97,8 @@ function trackAdmobEvent(
     requestNonPersonalizedAdsOnly?: boolean;
     didEarnReward?: boolean;
     didShowAd?: boolean;
+    consentStatus?: string;
+    canRequestAds?: boolean;
   }
 ) {
   try {
@@ -111,6 +119,8 @@ function trackAdmobEvent(
       error_message: error?.message ?? null,
       did_earn_reward: options?.didEarnReward ?? null,
       did_show_ad: options?.didShowAd ?? null,
+      consent_status: options?.consentStatus ?? null,
+      can_request_ads: options?.canRequestAds ?? null,
     });
   } catch (trackingError) {
     console.warn('[admob] failed to track diagnostic event', trackingError);
@@ -155,19 +165,149 @@ function getInterstitialAdUnitId() {
   });
 }
 
-export async function initializeGoogleMobileAds() {
+/**
+ * Debug options for the consent form, dev builds only. ADMOB_CONSENT_DEBUG_GEOGRAPHY=EEA
+ * simulates a European user; the device must be listed in ADMOB_CONSENT_TEST_DEVICE_IDS
+ * (comma-separated hashed ids, printed by the UMP SDK in the native log on first run).
+ */
+function getConsentDebugOptions(
+  debugGeographies: typeof import('react-native-google-mobile-ads').AdsConsentDebugGeography
+) {
+  if (!__DEV__ || !CONSENT_DEBUG_GEOGRAPHY) {
+    return {};
+  }
+
+  const debugGeography =
+    debugGeographies[CONSENT_DEBUG_GEOGRAPHY as keyof typeof debugGeographies];
+
+  if (debugGeography === undefined) {
+    console.warn(`[admob] unknown consent debug geography "${CONSENT_DEBUG_GEOGRAPHY}"`);
+    return {};
+  }
+
+  return {
+    debugGeography,
+    testDeviceIdentifiers: (CONSENT_TEST_DEVICE_IDS ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  };
+}
+
+async function resolveAdsConsent() {
+  const { AdsConsent, AdsConsentDebugGeography, AdsConsentStatus } = await import(
+    'react-native-google-mobile-ads'
+  );
+
+  try {
+    await AdsConsent.requestInfoUpdate(getConsentDebugOptions(AdsConsentDebugGeography));
+    await AdsConsent.loadAndShowConsentFormIfRequired();
+  } catch (error) {
+    trackAdmobEvent('consent_failed', { error });
+    console.warn('[admob] failed to gather consent', error);
+  }
+
+  // Falls back to the consent stored on a previous launch when the update failed.
+  const { canRequestAds, status } = await AdsConsent.getConsentInfo();
+  trackAdmobEvent('consent_resolved', { canRequestAds, consentStatus: status });
+
+  return { canRequestAds, shouldRetry: status === AdsConsentStatus.UNKNOWN };
+}
+
+/**
+ * Google UMP consent (GDPR in the EEA, UK and Switzerland). Shows Google's certified
+ * consent form when the user's region requires it and resolves to whether ads may be
+ * requested. Cached per session; an unknown status (e.g. offline on first launch) is
+ * retried on the next call. Must run while the app is in the foreground.
+ */
+export function gatherAdsConsent(): Promise<boolean> {
   if (Platform.OS === 'web') {
-    return;
+    return Promise.resolve(false);
+  }
+
+  if (adsConsentPromise) {
+    return adsConsentPromise;
+  }
+
+  const consentPromise: Promise<boolean> = resolveAdsConsent().then(
+    ({ canRequestAds, shouldRetry }) => {
+      if (shouldRetry && adsConsentPromise === consentPromise) {
+        adsConsentPromise = null;
+      }
+
+      return canRequestAds;
+    },
+    (error: unknown) => {
+      if (adsConsentPromise === consentPromise) {
+        adsConsentPromise = null;
+      }
+      trackAdmobEvent('consent_failed', { error });
+      console.warn('[admob] consent module unavailable', error);
+      return false;
+    }
+  );
+
+  adsConsentPromise = consentPromise;
+  return consentPromise;
+}
+
+/** Whether the user's region asks for a way to change ad consent (shown on the home screen). */
+export async function isAdsPrivacyOptionsRequired() {
+  if (Platform.OS === 'web') {
+    return false;
+  }
+
+  try {
+    const { AdsConsent, AdsConsentPrivacyOptionsRequirementStatus } = await import(
+      'react-native-google-mobile-ads'
+    );
+    const { privacyOptionsRequirementStatus } = await AdsConsent.getConsentInfo();
+
+    return (
+      privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED
+    );
+  } catch (error) {
+    console.warn('[admob] failed to read privacy options status', error);
+    return false;
+  }
+}
+
+/** Reopens Google's consent form so the user can change their choice. */
+export async function showAdsPrivacyOptionsForm() {
+  try {
+    const { AdsConsent } = await import('react-native-google-mobile-ads');
+    await AdsConsent.showPrivacyOptionsForm();
+  } catch (error) {
+    trackAdmobEvent('consent_failed', { error });
+    console.warn('[admob] failed to show privacy options form', error);
+  }
+}
+
+/**
+ * Gathers consent, then starts the Mobile Ads SDK. Resolves to whether ads may be
+ * requested; false means no consent yet, so callers must not load ads.
+ */
+export async function initializeGoogleMobileAds(): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return false;
+  }
+
+  const canRequestAds = await gatherAdsConsent();
+
+  if (!canRequestAds) {
+    trackAdmobEvent('init_skipped_no_consent', { canRequestAds });
+    return false;
   }
 
   if (mobileAdsInitializationPromise) {
-    return mobileAdsInitializationPromise;
+    await mobileAdsInitializationPromise;
+    return true;
   }
 
   if (!hasGoogleMobileAdsAppId()) {
     trackAdmobEvent('init_skipped_missing_app_id');
     console.warn('[admob] app id not configured; skipping initialization');
-    return;
+    return true;
   }
 
   mobileAdsInitializationPromise = (async () => {
@@ -183,7 +323,8 @@ export async function initializeGoogleMobileAds() {
     }
   })();
 
-  return mobileAdsInitializationPromise;
+  await mobileAdsInitializationPromise;
+  return true;
 }
 
 async function getAdRequestOptions() {
@@ -213,7 +354,9 @@ export async function showRewardedAdForPremiumSession(): Promise<RewardedAdResul
   }
 
   try {
-    await initializeGoogleMobileAds();
+    if (!(await initializeGoogleMobileAds())) {
+      return 'unavailable';
+    }
 
     const { AdEventType, RewardedAd, RewardedAdEventType } = await import(
       'react-native-google-mobile-ads'
@@ -425,7 +568,9 @@ export async function showInterstitialAdBetweenRounds() {
   }
 
   try {
-    await initializeGoogleMobileAds();
+    if (!(await initializeGoogleMobileAds())) {
+      return false;
+    }
 
     const { AdEventType, InterstitialAd } = await import('react-native-google-mobile-ads');
     const interstitialAdUnitId = getInterstitialAdUnitId();

@@ -15,7 +15,8 @@
       "categories": "Browse categories",
       "removeAds": "Remove ads",
       "passTimeLeft": "Premium · %{time} left",
-      "premiumActive": "Premium active"
+      "premiumActive": "Premium active",
+      "privacyOptions": "Privacy & ads"
     },
     "categories": {
       "eyebrow": "Mode select",

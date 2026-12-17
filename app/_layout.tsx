@@ -92,7 +92,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
-    // The tracking permission is asked after the first round (app/game.tsx); ads read its status per request.
+    // Gathers Google UMP consent first (lib/admob), then starts the SDK. The tracking
+    // permission (ATT) is asked after the first round (app/game.tsx), so UMP still comes
+    // before ATT as Google recommends; ads read the ATT status per request.
     void initializeGoogleMobileAds();
     // Load the game sounds early so the first 3-2-1 beep of the first round is not silent.
     void gameFeedback.prepare();

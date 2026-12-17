@@ -60,7 +60,7 @@ Toda rodada jogada gera **um** `round_started` e depois **um** entre `game_compl
 | `revenuecat_paywall_closed` | Paywall nativo do RevenueCat fechou | `result` (`PURCHASED`, `RESTORED`, `CANCELLED`, `ERROR`, `NOT_PRESENTED`), `conditional`, `trigger` |
 | `rewarded_ad_watched`, `category_unlocked_by_ad` | Anúncio premiado liberou deck | `category_id`, `rounds` |
 | `interstitial_ad_requested` / `_shown` / `_skipped` | Intersticial entre rodadas | `action`, `rounds_played` |
-| `admob_diagnostic` | Ciclo de vida do AdMob | `stage`, `ad_format`, `error_code`, ... |
+| `admob_diagnostic` | Ciclo de vida do AdMob, incluindo o consentimento UMP (`consent_resolved`, `consent_failed`, `init_skipped_no_consent`) | `stage`, `ad_format`, `error_code`, `consent_status`, `can_request_ads`, ... |
 
 Funil de compra: `paywall_viewed` → `paywall_purchase_tapped` → `purchase_completed` / `purchase_failed`, quebrado por `trigger`.
 

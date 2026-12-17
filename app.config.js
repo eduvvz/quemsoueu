@@ -39,6 +39,8 @@ export default {
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.RECORD_AUDIO',
         'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+        // Declared by expo-sensors for Pedometer, which the app doesn't use.
+        'android.permission.ACTIVITY_RECOGNITION',
       ],
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
@@ -123,6 +125,9 @@ export default {
       admobIosInterstitialAdUnitId: env('ADMOB_IOS_INTERSTITIAL_AD_UNIT_ID'),
       admobAndroidTestInterstitialAdUnitId: env('ADMOB_ANDROID_TEST_INTERSTITIAL_AD_UNIT_ID'),
       admobIosTestInterstitialAdUnitId: env('ADMOB_IOS_TEST_INTERSTITIAL_AD_UNIT_ID'),
+      // Dev builds only: simulate a region for the UMP consent form (e.g. EEA).
+      admobConsentDebugGeography: env('ADMOB_CONSENT_DEBUG_GEOGRAPHY'),
+      admobConsentTestDeviceIds: env('ADMOB_CONSENT_TEST_DEVICE_IDS'),
       revenueCatAndroidApiKey: env('REVENUECAT_ANDROID_API_KEY'),
       revenueCatIosApiKey: env('REVENUECAT_IOS_API_KEY'),
       revenueCatEntitlementId: env('REVENUECAT_ENTITLEMENT_ID'),
@@ -131,9 +136,11 @@ export default {
       revenueCatConsumableProductId: env('REVENUECAT_CONSUMABLE_PRODUCT_ID'),
       revenueCatLifetimePackageId: env('REVENUECAT_LIFETIME_PACKAGE_ID'),
       revenueCatLifetimeProductId: env('REVENUECAT_LIFETIME_PRODUCT_ID'),
-      // Google Play product ids must be lowercase, so Android has its own.
-      revenueCatAndroidConsumableProductId: env('REVENUECAT_ANDROID_CONSUMABLE_PRODUCT_ID'),
-      revenueCatAndroidLifetimeProductId: env('REVENUECAT_ANDROID_LIFETIME_PRODUCT_ID'),
+      // Google Play product ids must be lowercase, so Android has its own. The defaults keep
+      // EAS builds working when these env vars are not set there (.env is not uploaded).
+      revenueCatAndroidConsumableProductId:
+        env('REVENUECAT_ANDROID_CONSUMABLE_PRODUCT_ID') ?? 'pass_24h',
+      revenueCatAndroidLifetimeProductId: env('REVENUECAT_ANDROID_LIFETIME_PRODUCT_ID') ?? 'lifetime',
     },
   },
 };
