@@ -75,7 +75,10 @@ export function PremiumOfferModal({
   const wasPremiumWhenOpenedRef = useRef(isPremiumUser);
   // Free path the player took instead of buying (the sheet closes for these too).
   const alternativeRef = useRef<'watch_ad' | null>(null);
+  // A store purchase still running: the player may yet become premium after the close.
+  const isPurchaseLoadingRef = useRef(isPurchaseLoading);
   isPremiumUserRef.current = isPremiumUser;
+  isPurchaseLoadingRef.current = isPurchaseLoading;
 
   useEffect(() => {
     if (visible) {
@@ -95,11 +98,12 @@ export function PremiumOfferModal({
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         opacity={1}
-        pressBehavior="close"
+        // Locked while a purchase runs, so closing can't race the purchase result.
+        pressBehavior={isPurchaseLoading ? 'none' : 'close'}
         style={[props.style, styles.backdrop]}
       />
     ),
-    []
+    [isPurchaseLoading]
   );
 
   let freeActionLabel = t('app.premium.freeCtaBrowse');
@@ -126,23 +130,27 @@ export function PremiumOfferModal({
       backdropComponent={renderBackdrop}
       backgroundStyle={styles.sheetBackground}
       handleIndicatorStyle={styles.handle}
-      enablePanDownToClose
+      enablePanDownToClose={!isPurchaseLoading}
       onDismiss={() => {
         // The sheet also closes after a successful purchase: became_premium tells a
         // conversion apart from a real dismissal.
         const becamePremium = isPremiumUserRef.current && !wasPremiumWhenOpenedRef.current;
         const alternative = alternativeRef.current;
+        // Closed by the screen while the store was still processing (the player can't close it then).
+        const purchasePending = isPurchaseLoadingRef.current;
 
         getPostHogClient().capture('paywall_dismissed', {
           has_category: isCategoryUnlock,
           trigger,
           became_premium: becamePremium,
           alternative,
+          purchase_pending: purchasePending,
         });
 
         // Closed without buying or taking another path: triggers the "why not now?"
         // survey (survey event triggers can't filter on properties in PostHog's API).
-        if (!becamePremium && !alternative) {
+        // Not while a purchase is pending: it may still succeed, and a buyer must not see it.
+        if (!becamePremium && !alternative && !purchasePending) {
           getPostHogClient().capture('paywall_declined', {
             has_category: isCategoryUnlock,
             trigger,
@@ -294,7 +302,12 @@ export function PremiumOfferModal({
               onPress={onOpenCustomerCenter}
             />
           ) : null}
-          <GameButton variant="link" label={t('app.premium.notNow')} onPress={onClose} />
+          <GameButton
+            variant="link"
+            label={t('app.premium.notNow')}
+            disabled={isPurchaseLoading}
+            onPress={onClose}
+          />
         </View>
       </BottomSheetScrollView>
     </BottomSheetModal>
