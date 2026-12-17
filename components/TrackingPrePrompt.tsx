@@ -1,10 +1,13 @@
 import { PermissionStatus, requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GameButton } from '@/components/ui/GameButton';
+import { GameText } from '@/components/ui/GameText';
 import { t } from '@/lib/i18n';
 import { getPostHogClient } from '@/lib/posthog';
+import { theme } from '@/lib/theme';
 import type { TrackingStatus } from '@/lib/tracking-permission';
 
 type TrackingPrePromptProps = {
@@ -67,18 +70,18 @@ export function TrackingPrePrompt({ visible, onDone }: TrackingPrePromptProps) {
           paddingRight: insets.right + 32,
         },
       ]}>
-      <Text style={styles.title}>{t('app.tracking.title')}</Text>
-      <Text style={styles.body}>{t('app.tracking.body')}</Text>
-      <Pressable
-        accessibilityRole="button"
+      <GameText variant="title" style={styles.centered}>
+        {t('app.tracking.title')}
+      </GameText>
+      <GameText tone="muted" style={[styles.centered, styles.body]}>
+        {t('app.tracking.body')}
+      </GameText>
+      <GameButton
+        label={t('app.tracking.continue')}
         disabled={isRequesting}
         onPress={() => void handleContinue()}
-        style={({ pressed }) => [
-          styles.button,
-          (pressed || isRequesting) && styles.buttonPressed,
-        ]}>
-        <Text style={styles.buttonLabel}>{t('app.tracking.continue')}</Text>
-      </Pressable>
+        style={styles.button}
+      />
     </ScrollView>
   );
 }
@@ -88,44 +91,24 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 30,
     elevation: 30,
-    backgroundColor: '#111827',
+    backgroundColor: theme.colors.background,
   },
   content: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
+    gap: theme.space.lg,
   },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '900',
+  centered: {
     textAlign: 'center',
   },
   body: {
-    color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 16,
-    lineHeight: 23,
-    textAlign: 'center',
     maxWidth: 420,
   },
   button: {
     alignSelf: 'center',
-    maxWidth: 420,
     width: '100%',
-    minHeight: 56,
-    marginTop: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    backgroundColor: '#FACC15',
-  },
-  buttonPressed: {
-    opacity: 0.8,
-  },
-  buttonLabel: {
-    color: '#111827',
-    fontSize: 18,
-    fontWeight: '900',
+    maxWidth: 420,
+    marginTop: theme.space.md,
   },
 });
