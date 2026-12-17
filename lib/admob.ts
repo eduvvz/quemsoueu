@@ -5,6 +5,7 @@ import {
 } from 'expo-tracking-transparency';
 import { Platform } from 'react-native';
 
+import { shouldReportAdmobStage } from '@/lib/admob-diagnostic';
 import { getPostHogClient } from '@/lib/posthog';
 
 const extra = Constants.expoConfig?.extra ?? {};
@@ -101,6 +102,10 @@ function trackAdmobEvent(
     canRequestAds?: boolean;
   }
 ) {
+  if (!shouldReportAdmobStage(stage)) {
+    return;
+  }
+
   try {
     const appId = getPlatformAppId();
     const error = options?.error ? serializeError(options.error) : null;
