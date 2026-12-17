@@ -102,14 +102,11 @@ function getRemoteInterruptionRules() {
 }
 
 export type MonetizationEventName =
-  | "ad_watched"
   | "category_unlocked_by_ad"
   | "interstitial_ad_requested"
   | "interstitial_ad_shown"
   | "interstitial_ad_skipped"
   | "paywall_viewed"
-  | "pass_24h_clicked"
-  | "lifetime_clicked"
   | "purchase_completed";
 
 export type PremiumType = "lifetime" | "pass_24h" | "none";

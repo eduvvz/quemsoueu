@@ -44,6 +44,7 @@ import {
   saveBackgroundRoundSnapshot,
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
+import { getGameStage, type GameStage } from '@/lib/game-stage';
 import { getPracticeItems } from '@/lib/practice';
 import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
@@ -236,6 +237,12 @@ export default function GameScreen() {
   const [isPracticeDoneVisible, setIsPracticeDoneVisible] = useState(false);
   const isPracticeDoneRef = useRef(false);
   const startRealRoundAfterTutorialRef = useRef<() => void>(() => {});
+  const visitStartedAtRef = useRef(Date.now());
+  const roundsCompletedInVisitRef = useRef(0);
+  const exitContextRef = useRef<{ stage: GameStage; isPractice: boolean }>({
+    stage: 'starting',
+    isPractice: false,
+  });
   // Counted in the handlers, so the last practice card is included.
   const practiceCountsRef = useRef({ correct: 0, pass: 0 });
   const [resumeCountdown, setResumeCountdown] = useState<number | null>(null);
@@ -324,6 +331,19 @@ export default function GameScreen() {
     isResumeCountingDown ||
     isFeedbackActive ||
     isPracticeDoneVisible;
+  // Read when the screen goes away (game_exited): where the player was at that moment.
+  exitContextRef.current = {
+    stage: getGameStage({
+      isFirstRunIntroVisible,
+      isFinished,
+      isPracticeDoneVisible,
+      isOrientationBlocked,
+      isResumeCountingDown,
+      isRoundActive,
+      isPracticeRound,
+    }),
+    isPractice: isPracticeRound,
+  };
   const feedbackColor = feedbackTone === 'correct' ? theme.colors.correct : theme.colors.pass;
   const timerProgress = timeLeft / totalTimeInSeconds;
   const isFinalCountdown = isRoundActive && timeLeft <= FINAL_COUNTDOWN_SECONDS && !isFinished;
@@ -545,6 +565,21 @@ export default function GameScreen() {
     isPracticeDoneRef.current = isPracticeDoneVisible;
   }, [isPracticeDoneVisible]);
 
+  // Every way out of the game screen (×, "Trocar deck", back gesture): where they were and how
+  // long they stayed, so a screen where people get stuck shows up in the data.
+  useEffect(() => {
+    const visitStartedAt = visitStartedAtRef.current;
+
+    return () => {
+      getPostHogClient().capture('game_exited', {
+        stage: exitContextRef.current.stage,
+        is_practice: exitContextRef.current.isPractice,
+        seconds_on_screen: Math.round((Date.now() - visitStartedAt) / 1000),
+        rounds_completed: roundsCompletedInVisitRef.current,
+      });
+    };
+  }, []);
+
   // The real round starts PRACTICE_DONE_MS after "Pronto! Agora vale" shows. The timer only
   // runs while the app is in front (it re-arms on return) and dies with the screen.
   useEffect(() => {
@@ -657,6 +692,7 @@ export default function GameScreen() {
       $set: { rounds_played_total: completedRounds },
       $set_once: { first_round_completed_at: new Date().toISOString() },
     });
+    roundsCompletedInVisitRef.current += 1;
 
     if (!didInterruptThisBreakRef.current && shouldShowPostRoundPaywall(completedRounds)) {
       didInterruptThisBreakRef.current = true;

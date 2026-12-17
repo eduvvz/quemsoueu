@@ -7,6 +7,7 @@ type Sample = { x: number; y: number; z: number };
 const mockAccelerometerListeners = new Set<(sample: Sample) => void>();
 const mockMarkTutorialDone = jest.fn();
 const mockCountdown = jest.fn();
+const mockCapture = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), canGoBack: () => true },
@@ -60,7 +61,9 @@ jest.mock('@/components/TrackingPrePrompt', () => ({
 }));
 
 jest.mock('@/lib/admob', () => ({ showInterstitialAdBetweenRounds: jest.fn() }));
-jest.mock('@/lib/posthog', () => ({ getPostHogClient: () => ({ capture: jest.fn() }) }));
+jest.mock('@/lib/posthog', () => ({
+  getPostHogClient: () => ({ capture: (...args: unknown[]) => mockCapture(...args) }),
+}));
 jest.mock('@/lib/card-history', () => ({
   buildDeck: (items: unknown[]) => items,
   markCardSeen: jest.fn(),
@@ -122,6 +125,7 @@ const LANDSCAPE: Sample = { x: -1, y: 0, z: 0 };
 const PORTRAIT: Sample = { x: 0, y: -1, z: 0 };
 
 let renderer: ReactTestRenderer;
+let isMounted = false;
 
 /** Feeds the same gravity sample every 70 ms (the accelerometer rate) for `ms`. */
 function hold(sample: Sample, ms: number) {
@@ -166,14 +170,47 @@ beforeEach(() => {
   mockAccelerometerListeners.clear();
   mockMarkTutorialDone.mockClear();
   mockCountdown.mockClear();
+  mockCapture.mockClear();
   act(() => {
     renderer = create(<GameScreen />);
   });
+  isMounted = true;
 });
 
-afterEach(() => {
+function leaveGame() {
   act(() => renderer.unmount());
+  isMounted = false;
+}
+
+function exitEvents() {
+  return mockCapture.mock.calls.filter(([event]) => event === 'game_exited').map(([, props]) => props);
+}
+
+afterEach(() => {
+  if (isMounted) {
+    leaveGame();
+  }
   jest.useRealTimers();
+});
+
+describe('saída da partida', () => {
+  test('quem sai na tela Como jogar fica registrado nessa etapa', () => {
+    hold(LANDSCAPE, 2100);
+    leaveGame();
+
+    expect(exitEvents()).toEqual([
+      expect.objectContaining({ stage: 'intro', is_practice: false, rounds_completed: 0 }),
+    ]);
+    expect(exitEvents()[0].seconds_on_screen).toBeGreaterThanOrEqual(2);
+  });
+
+  test('quem sai preso na tela de girar fica registrado como rotate', () => {
+    press('Treinar com 3 cartas');
+    hold(PORTRAIT, 1000);
+    leaveGame();
+
+    expect(exitEvents()).toEqual([expect.objectContaining({ stage: 'rotate', is_practice: true })]);
+  });
 });
 
 describe('fim do treino', () => {
