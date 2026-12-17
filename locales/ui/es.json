@@ -16,7 +16,18 @@
       "removeAds": "Quitar anuncios",
       "passTimeLeft": "Premium · quedan %{time}",
       "premiumActive": "Premium activo",
-      "privacyOptions": "Privacidad y anuncios"
+      "privacyOptions": "Privacidad y anuncios",
+      "pace": "⏱ %{seconds} s",
+      "paceA11y": "Duración de la ronda: %{seconds} segundos. Toca para cambiar.",
+      "deckOfDay": "Mazo del día",
+      "deckOfDayFree": "Mazo del día · gratis hoy",
+      "deckOfDayLeft": "Gratis por %{time} más",
+      "todayBadge": "Hoy",
+      "play": "Jugar",
+      "allDecks": "Todos los mazos",
+      "mixName": "Mezclar todo",
+      "mixDescription": "Cartas de todos los mazos que tienes liberados.",
+      "lockedA11y": "%{name}, bloqueado"
     },
     "categories": {
       "eyebrow": "Selección de modos",
@@ -123,6 +134,22 @@
       "title": "Antes de continuar",
       "body": "Los anuncios mantienen el juego gratis. En la siguiente pantalla, tú eliges si pueden personalizarse.",
       "continue": "Continuar"
+    },
+    "preview": {
+      "moreCards": {
+        "one": "+ 1 carta",
+        "other": "+ %{count} cartas"
+      },
+      "play": "Jugar · %{seconds} s",
+      "watchAd": "Ver 1 anuncio y jugar %{rounds} rondas",
+      "adLoading": "Cargando anuncio…",
+      "adCooldown": "Próximo anuncio en %{time}",
+      "unlockAll": "Liberar todos los mazos",
+      "adRoundsLeft": {
+        "one": "Liberado por 1 ronda más",
+        "other": "Liberado por %{count} rondas más"
+      },
+      "close": "Cerrar"
     }
   }
 }

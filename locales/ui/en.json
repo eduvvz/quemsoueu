@@ -16,7 +16,18 @@
       "removeAds": "Remove ads",
       "passTimeLeft": "Premium · %{time} left",
       "premiumActive": "Premium active",
-      "privacyOptions": "Privacy & ads"
+      "privacyOptions": "Privacy & ads",
+      "pace": "⏱ %{seconds} s",
+      "paceA11y": "Round length: %{seconds} seconds. Tap to change.",
+      "deckOfDay": "Deck of the day",
+      "deckOfDayFree": "Deck of the day · free today",
+      "deckOfDayLeft": "Free for %{time} more",
+      "todayBadge": "Today",
+      "play": "Play",
+      "allDecks": "All decks",
+      "mixName": "Mix everything",
+      "mixDescription": "Cards from every deck you have unlocked.",
+      "lockedA11y": "%{name}, locked"
     },
     "categories": {
       "eyebrow": "Mode select",
@@ -123,6 +134,22 @@
       "title": "Before you continue",
       "body": "Ads keep the game free. On the next screen, you choose whether they can be personalized.",
       "continue": "Continue"
+    },
+    "preview": {
+      "moreCards": {
+        "one": "+ 1 card",
+        "other": "+ %{count} cards"
+      },
+      "play": "Play · %{seconds} s",
+      "watchAd": "Watch 1 ad and play %{rounds} rounds",
+      "adLoading": "Loading ad…",
+      "adCooldown": "Next ad in %{time}",
+      "unlockAll": "Unlock all decks",
+      "adRoundsLeft": {
+        "one": "Unlocked for 1 more round",
+        "other": "Unlocked for %{count} more rounds"
+      },
+      "close": "Close"
     }
   }
 }
