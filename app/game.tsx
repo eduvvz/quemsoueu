@@ -209,7 +209,6 @@ export default function GameScreen() {
     lifetimePriceString,
     openCustomerCenter,
     pass24hPriceString,
-    presentPaywallIfNeeded,
     purchaseConsumable,
     purchaseLifetime,
     restorePurchases,
@@ -1243,10 +1242,6 @@ export default function GameScreen() {
     }
   }
 
-  async function handleRevenueCatPaywall() {
-    await presentPaywallIfNeeded('post_round');
-  }
-
   return (
     <View
       style={[
@@ -1557,7 +1552,6 @@ export default function GameScreen() {
         purchaseError={revenueCatError}
         onClose={closePostRoundPaywall}
         onOpenCustomerCenter={openCustomerCenter}
-        onOpenRevenueCatPaywall={handleRevenueCatPaywall}
         onRestorePurchases={restorePurchases}
         onWatchAdToUnlockSession={handleContinueAfterOffer}
         onUnlock24hPass={handleUnlock24hPass}

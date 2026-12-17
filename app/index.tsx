@@ -101,7 +101,6 @@ export default function HomeScreen() {
     lifetimePriceString,
     openCustomerCenter,
     pass24hPriceString,
-    presentPaywallIfNeeded,
     purchaseConsumable,
     purchaseLifetime,
     restorePurchases,
@@ -483,7 +482,6 @@ export default function HomeScreen() {
         purchaseError={revenueCatError}
         onClose={() => setPaywall(null)}
         onOpenCustomerCenter={openCustomerCenter}
-        onOpenRevenueCatPaywall={() => void presentPaywallIfNeeded(paywall?.trigger ?? 'home')}
         onRestorePurchases={restorePurchases}
         onWatchAdToUnlockSession={() =>
           paywall?.category ? void watchAdAndPlay(paywall.category.id) : setPaywall(null)
