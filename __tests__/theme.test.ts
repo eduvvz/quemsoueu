@@ -8,6 +8,7 @@ const SCREEN_FILES_WITHOUT_LOOSE_COLORS = [
   'components/ui/GameText.tsx',
   'components/ui/GameButton.tsx',
   'app/_layout.tsx',
+  'app/game.tsx',
 ];
 
 const LOOSE_COLOR = /#[0-9A-Fa-f]{3,8}\b|rgba?\(/;

@@ -14,7 +14,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,6 +42,7 @@ import {
   saveBackgroundRoundSnapshot,
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
+import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
@@ -72,7 +72,14 @@ const GESTURE_HINT_LINGER_MS = 1500;
 const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
 const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
 const CONFETTI_PARTICLE_COUNT = 56;
-const CONFETTI_COLORS = ['#FACC15', '#22C55E', '#38BDF8', '#A855F7', '#F97316', '#EC4899'];
+const CONFETTI_COLORS = [
+  theme.colors.accent,
+  theme.colors.correct,
+  theme.colors.pass,
+  theme.colors.text,
+  theme.colors.textMuted,
+  theme.colors.surfaceRaised,
+];
 
 type FeedbackTone = 'pass' | 'correct' | null;
 
@@ -260,8 +267,7 @@ export default function GameScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [passes, setPasses] = useState(0);
-  const [correctItems, setCorrectItems] = useState<string[]>([]);
-  const [missedItems, setMissedItems] = useState<string[]>([]);
+  const [roundCards, setRoundCards] = useState<RoundCard[]>([]);
   const [feedbackTone, setFeedbackTone] = useState<FeedbackTone>(null);
 
   const flashOpacity = useRef(new Animated.Value(0)).current;
@@ -977,7 +983,7 @@ export default function GameScreen() {
     }
     animateFeedback('pass', () => {
       setPasses((current) => current + 1);
-      setMissedItems((current) => [...current, itemName]);
+      setRoundCards((current) => addRoundCard(current, itemName, 'pass'));
       goToNextItem();
     });
   }
@@ -1011,7 +1017,7 @@ export default function GameScreen() {
     }
     animateFeedback('correct', () => {
       setScore((current) => current + 1);
-      setCorrectItems((current) => [...current, itemName]);
+      setRoundCards((current) => addRoundCard(current, itemName, 'correct'));
       goToNextItem();
     });
   }
@@ -1069,8 +1075,7 @@ export default function GameScreen() {
     setCurrentIndex(0);
     setScore(0);
     setPasses(0);
-    setCorrectItems([]);
-    setMissedItems([]);
+    setRoundCards([]);
     setResumeCountdown(null);
     wasPausedDuringRoundRef.current = false;
     recordedFinishedRoundSeedRef.current = null;
@@ -1336,71 +1341,58 @@ export default function GameScreen() {
         {!isRoundActive ? (
           <View />
         ) : isFinished ? (
-          <View style={[styles.resultContainer, isLandscape && styles.resultContainerLandscape]}>
-            <Text style={[styles.resultTitle, isLandscape && styles.resultTitleLandscape]}>
-              {t('app.game.timeUp')}
-            </Text>
-            <View style={styles.resultStats}>
-              <View
-                style={[
-                  styles.resultStatCard,
-                  styles.resultStatCorrect,
-                  isLandscape && styles.resultStatCardLandscape,
-                ]}>
-                <Text style={styles.resultLabel}>{t('app.game.scoreLabel')}</Text>
-                <Text style={[styles.resultScore, isLandscape && styles.resultScoreLandscape]}>
-                  {score}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.resultStatCard,
-                  styles.resultStatPass,
-                  isLandscape && styles.resultStatCardLandscape,
-                ]}>
-                <Text style={styles.resultLabel}>{t('app.game.passLabel')}</Text>
-                <Text style={[styles.resultPassScore, isLandscape && styles.resultScoreLandscape]}>
-                  {passes}
-                </Text>
+          <View style={[styles.result, isLandscape && styles.resultLandscape]}>
+            <View style={[styles.resultSummary, isLandscape && styles.resultSummaryLandscape]}>
+              <GameText variant="heading" tone="muted">
+                {t('app.game.timeUp')}
+              </GameText>
+              <View style={styles.resultNumbers}>
+                <View style={styles.resultNumber}>
+                  <GameText variant="display" tone="accent" style={styles.tabular}>
+                    {score}
+                  </GameText>
+                  <GameText variant="label" tone="muted">
+                    {t('app.game.correctCount')}
+                  </GameText>
+                </View>
+                <View style={styles.resultNumber}>
+                  <GameText variant="heading" style={styles.tabular}>
+                    {passes}
+                  </GameText>
+                  <GameText variant="label" tone="muted">
+                    {t('app.game.passCount')}
+                  </GameText>
+                </View>
               </View>
             </View>
-            <View style={[styles.resultDetails, isLandscape && styles.resultDetailsLandscape]}>
-              <View style={styles.resultDetailColumn}>
-                <Text style={styles.resultDetailTitle}>{t('app.game.correctDetails')}</Text>
-                <ScrollView
-                  nestedScrollEnabled
-                  showsVerticalScrollIndicator={false}
-                  style={[styles.resultDetailList, isLandscape && styles.resultDetailListLandscape]}>
-                  {correctItems.length > 0 ? (
-                    correctItems.map((itemName, index) => (
-                      <Text key={`${itemName}-${index}`} style={styles.resultDetailItem}>
-                        {itemName}
-                      </Text>
-                    ))
-                  ) : (
-                    <Text style={styles.resultDetailEmpty}>{t('app.game.noCorrect')}</Text>
-                  )}
-                </ScrollView>
-              </View>
-
-              <View style={styles.resultDetailColumn}>
-                <Text style={styles.resultDetailTitle}>{t('app.game.passLabel')}</Text>
-                <ScrollView
-                  nestedScrollEnabled
-                  showsVerticalScrollIndicator={false}
-                  style={[styles.resultDetailList, isLandscape && styles.resultDetailListLandscape]}>
-                  {missedItems.length > 0 ? (
-                    missedItems.map((itemName, index) => (
-                      <Text key={`${itemName}-${index}`} style={styles.resultDetailItem}>
-                        {itemName}
-                      </Text>
-                    ))
-                  ) : (
-                    <Text style={styles.resultDetailEmpty}>{t('app.game.noPasses')}</Text>
-                  )}
-                </ScrollView>
-              </View>
-            </View>
+            <ScrollView
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+              style={styles.resultList}
+              contentContainerStyle={styles.resultListContent}>
+              {roundCards.length > 0 ? (
+                roundCards.map((card, index) => (
+                  <View key={`${card.name}-${index}`} style={styles.resultRow}>
+                    <GameText numberOfLines={1} style={styles.resultRowName}>
+                      {card.name}
+                    </GameText>
+                    {card.result === 'correct' ? (
+                      <GameText variant="heading" style={styles.resultCorrectMark}>
+                        ✓
+                      </GameText>
+                    ) : (
+                      <GameText variant="label" tone="muted">
+                        {t('app.game.passedTag')}
+                      </GameText>
+                    )}
+                  </View>
+                ))
+              ) : (
+                <GameText tone="muted" style={styles.centered}>
+                  {t('app.game.noCards')}
+                </GameText>
+              )}
+            </ScrollView>
           </View>
         ) : isResumeCountingDown || isAppPaused ? (
           <View />
@@ -1514,29 +1506,19 @@ export default function GameScreen() {
       <View style={[styles.bottomArea, isLandscape && styles.bottomAreaLandscape]}>
         {!isRoundActive ? null : isFinished ? (
           <View style={styles.finishedActions}>
-            <Pressable
-              disabled={isBetweenRoundsAdLoading}
+            <GameButton
+              label={t('app.game.nextPlayer')}
               onPress={handleRestart}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                styles.finishedButtonPrimary,
-                isBetweenRoundsAdLoading && styles.disabledButton,
-                pressed && styles.buttonPressed,
-              ]}>
-              <Text style={styles.primaryButtonText}>{t('app.game.nextPlayer')}</Text>
-            </Pressable>
-
-            <Pressable
               disabled={isBetweenRoundsAdLoading}
+              style={styles.finishedButtonPrimary}
+            />
+            <GameButton
+              variant="secondary"
+              label={t('app.game.changeDeck')}
               onPress={handleNewMatch}
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                styles.finishedButton,
-                isBetweenRoundsAdLoading && styles.disabledButton,
-                pressed && styles.buttonPressed,
-              ]}>
-              <Text style={styles.secondaryButtonText}>{t('app.game.changeDeck')}</Text>
-            </Pressable>
+              disabled={isBetweenRoundsAdLoading}
+              style={styles.finishedButton}
+            />
           </View>
         ) : (
           <View style={[styles.gameActions, isLandscape && styles.gameActionsLandscape]}>
@@ -1584,6 +1566,78 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
+  result: {
+    width: '100%',
+    maxWidth: 520,
+    flex: 1,
+    gap: theme.space.lg,
+  },
+
+  resultLandscape: {
+    maxWidth: 860,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+
+  resultSummary: {
+    alignItems: 'center',
+    gap: theme.space.sm,
+  },
+
+  resultSummaryLandscape: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+
+  resultNumbers: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: theme.space.xl,
+  },
+
+  resultNumber: {
+    alignItems: 'center',
+  },
+
+  resultList: {
+    flex: 1,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+  },
+
+  resultListContent: {
+    padding: theme.space.lg,
+    gap: theme.space.sm,
+  },
+
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.space.md,
+  },
+
+  resultRowName: {
+    flex: 1,
+  },
+
+  resultCorrectMark: {
+    color: theme.colors.correct,
+  },
+
+  finishedActions: {
+    flexDirection: 'row',
+    gap: theme.space.md,
+  },
+
+  finishedButtonPrimary: {
+    flex: 1.4,
+  },
+
+  finishedButton: {
+    flex: 1,
+  },
+
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -1732,126 +1786,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 6,
   },
-  resultContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    width: '100%',
-    minHeight: 320,
-    borderRadius: 30,
-    backgroundColor: '#1F2937',
-    borderWidth: 2,
-    borderColor: '#F97316',
-    padding: 18,
-  },
-  resultContainerLandscape: {
-    minHeight: 188,
-    maxWidth: 760,
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  resultTitle: {
-    fontSize: 34,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  resultTitleLandscape: {
-    fontSize: 24,
-  },
-  resultStats: {
-    width: '100%',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  resultStatCard: {
-    flex: 1,
-    minHeight: 104,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    paddingVertical: 10,
-  },
-  resultStatCardLandscape: {
-    minHeight: 68,
-    borderRadius: 16,
-    paddingVertical: 6,
-  },
-  resultStatCorrect: {
-    borderColor: 'rgba(34, 197, 94, 0.58)',
-  },
-  resultStatPass: {
-    borderColor: 'rgba(249, 115, 22, 0.58)',
-  },
-  resultLabel: {
-    fontSize: 14,
-    fontWeight: '800',
-    textAlign: 'center',
-    color: 'rgba(255, 255, 255, 0.72)',
-  },
-  resultScore: {
-    fontSize: 54,
-    fontWeight: '900',
-    color: '#22C55E',
-  },
-  resultPassScore: {
-    fontSize: 54,
-    fontWeight: '900',
-    color: '#F97316',
-  },
-  resultScoreLandscape: {
-    fontSize: 34,
-  },
-  resultDetails: {
-    width: '100%',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  resultDetailsLandscape: {
-    gap: 8,
-  },
-  resultDetailColumn: {
-    flex: 1,
-    gap: 6,
-  },
-  resultDetailTitle: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  resultDetailList: {
-    maxHeight: 116,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  resultDetailListLandscape: {
-    maxHeight: 56,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  resultDetailItem: {
-    color: 'rgba(255, 255, 255, 0.86)',
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  resultDetailEmpty: {
-    color: 'rgba(255, 255, 255, 0.48)',
-    fontSize: 12,
-    fontWeight: '800',
-    lineHeight: 18,
-    textAlign: 'center',
-  },
   bottomArea: {
     zIndex: 1,
     width: '100%',
@@ -1861,52 +1795,6 @@ const styles = StyleSheet.create({
   bottomAreaLandscape: {
     maxWidth: 680,
     paddingTop: 6,
-  },
-  finishedActions: {
-    width: '100%',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  finishedButton: {
-    flex: 1,
-  },
-  finishedButtonPrimary: {
-    flex: 1.4,
-  },
-  primaryButton: {
-    flex: 1,
-    minHeight: 58,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: '#FACC15',
-  },
-  secondaryButton: {
-    flex: 1,
-    minHeight: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-  },
-  buttonPressed: {
-    opacity: 0.9,
-    transform: [{ translateY: 2 }, { scale: 0.99 }],
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  primaryButtonText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#111827',
-  },
-  secondaryButtonText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
   },
   // Above the 3-2-1 overlay (zIndex 4) and anchored to the bottom edge, so it never
   // overlaps the centered countdown panel (~140pt tall) even on 320pt-tall landscape.

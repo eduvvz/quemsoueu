@@ -45,10 +45,6 @@
       "correct": "Acertou",
       "finished": "Partida encerrada",
       "timeUp": "Tempo esgotado",
-      "scoreLabel": "Acertos",
-      "passLabel": "Passes",
-      "correctDetails": "Acertos",
-      "noCorrect": "Nenhum acerto",
       "currentPrompt": "Quem sou eu?",
       "feedbackCorrect": "Acertou!",
       "feedbackPass": "Passou",
@@ -72,8 +68,11 @@
       "nextPlayer": "Próximo jogador",
       "changeDeck": "Trocar deck",
       "close": "Fechar",
-      "noPasses": "Nenhum passe",
-      "scoreCount": "%{count} acertos"
+      "scoreCount": "%{count} acertos",
+      "correctCount": "acertos",
+      "passCount": "passes",
+      "passedTag": "passou",
+      "noCards": "Nenhuma carta nesta rodada"
     },
     "premium": {
       "offerBadge": "Premium",

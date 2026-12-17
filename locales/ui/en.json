@@ -45,10 +45,6 @@
       "correct": "Correct",
       "finished": "Match finished",
       "timeUp": "Time is up",
-      "scoreLabel": "Correct answers",
-      "passLabel": "Passes",
-      "correctDetails": "Correct",
-      "noCorrect": "No correct answers",
       "currentPrompt": "Who am I?",
       "feedbackCorrect": "Got it!",
       "feedbackPass": "Pass",
@@ -72,8 +68,11 @@
       "nextPlayer": "Next player",
       "changeDeck": "Change deck",
       "close": "Close",
-      "noPasses": "No passes",
-      "scoreCount": "%{count} correct"
+      "scoreCount": "%{count} correct",
+      "correctCount": "correct",
+      "passCount": "passes",
+      "passedTag": "passed",
+      "noCards": "No cards this round"
     },
     "premium": {
       "offerBadge": "UPGRADE",
