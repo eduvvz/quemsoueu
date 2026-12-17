@@ -43,6 +43,7 @@ import {
   saveBackgroundRoundSnapshot,
 } from '@/lib/round-tracking';
 import { getPostHogClient } from '@/lib/posthog';
+import { getPracticeItems } from '@/lib/practice';
 import { addRoundCard, type RoundCard } from '@/lib/round-cards';
 import { theme } from '@/lib/theme';
 import { useRevenueCat } from '@/lib/revenuecat';
@@ -76,9 +77,6 @@ const QUICK_HINT_MAX_ROUNDS = 3;
 // The gesture hint stays up through the 3-2-1 and this long into live play, so it is
 // still readable when the first card appears.
 const GESTURE_HINT_LINGER_MS = 1500;
-// Easy, universally known cards for the first-run practice round.
-const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
-const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
 const CONFETTI_PARTICLE_COUNT = 56;
 const CONFETTI_COLORS = [
   theme.colors.accent,
@@ -150,9 +148,8 @@ function toRoundSource(value: string | undefined): RoundSource {
   return value === 'deck_of_day' || value === 'mix' ? value : 'deck_preview';
 }
 
-const practiceItems = getCategoryItems(PRACTICE_CATEGORY_IDS)
-  .filter((item) => PRACTICE_ITEM_IDS.includes(item.id))
-  .sort((first, second) => PRACTICE_ITEM_IDS.indexOf(first.id) - PRACTICE_ITEM_IDS.indexOf(second.id));
+// Easy, universally known cards for the first-run practice round.
+const practiceItems = getPracticeItems();
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
