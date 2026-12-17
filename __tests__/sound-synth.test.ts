@@ -41,6 +41,27 @@ describe('synthesize', () => {
   });
 });
 
+describe('synthesize com decayMs', () => {
+  it('decai exponencialmente ao longo do segmento', () => {
+    const out = synthesize([
+      {
+        startHz: 440,
+        endHz: 440,
+        durationMs: 300,
+        wave: 'sine',
+        gain: 0.5,
+        decayMs: 50,
+      },
+    ]);
+    const peakIn = (a: number, b: number) =>
+      Math.max(...Array.from(out.slice(a, b)).map(Math.abs));
+    const early = peakIn(441, 1323);
+    const late = peakIn(8820, 9702);
+    expect(early).toBeGreaterThan(0.3);
+    expect(late).toBeLessThan(early * 0.1);
+  });
+});
+
 describe('SOUND_SPECS', () => {
   it.each(Object.keys(SOUND_SPECS) as (keyof typeof SOUND_SPECS)[])(
     '%s dura menos de 600 ms e não estoura [-1, 1]',
