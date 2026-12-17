@@ -14,7 +14,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  Vibration,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +23,7 @@ import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
 import { buildDeck, markCardSeen } from '@/lib/card-history';
 import { getCategoryItems } from '@/lib/category-items';
+import { gameFeedback } from '@/lib/game-feedback';
 import { t } from '@/lib/i18n';
 import { useMonetization } from '@/lib/monetization';
 import {
@@ -140,69 +140,6 @@ function formatTime(totalSeconds: number) {
   const seconds = (totalSeconds % 60).toString().padStart(2, '0');
 
   return `${minutes}:${seconds}`;
-}
-
-function playTone(frequency: number, endFrequency: number, duration: number, wave: OscillatorType) {
-  if (Platform.OS !== 'web') {
-    return;
-  }
-
-  const audioContextConstructor =
-    (globalThis as typeof globalThis & {
-      AudioContext?: typeof AudioContext;
-      webkitAudioContext?: typeof AudioContext;
-    }).AudioContext ??
-    (globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
-
-  if (!audioContextConstructor) {
-    return;
-  }
-
-  const audioContext = new audioContextConstructor();
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-  const now = audioContext.currentTime;
-
-  oscillator.type = wave;
-  oscillator.frequency.setValueAtTime(frequency, now);
-  oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration * 0.75);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
-  oscillator.start(now);
-  oscillator.stop(now + duration + 0.01);
-}
-
-function playFeedbackSound(tone: Exclude<FeedbackTone, null>) {
-  playTone(
-    tone === 'correct' ? 880 : 220,
-    tone === 'correct' ? 1320 : 160,
-    0.16,
-    tone === 'correct' ? 'sine' : 'triangle'
-  );
-}
-
-function playCountdownSound(isUrgent: boolean) {
-  playTone(isUrgent ? 740 : 520, isUrgent ? 820 : 560, isUrgent ? 0.08 : 0.06, 'square');
-}
-
-function playRoundCompleteSound() {
-  playTone(660, 1180, 0.18, 'sine');
-  setTimeout(() => playTone(880, 1480, 0.2, 'triangle'), 130);
-}
-
-function vibrateRoundComplete() {
-  if (Platform.OS === 'ios') {
-    Vibration.vibrate();
-    setTimeout(() => Vibration.vibrate(), 160);
-    setTimeout(() => Vibration.vibrate(), 360);
-    return;
-  }
-
-  Vibration.vibrate([0, 120, 80, 180, 100, 260]);
 }
 
 function createConfettiParticles(screenWidth: number, screenHeight: number): ConfettiParticle[] {
@@ -364,8 +301,7 @@ export default function GameScreen() {
     });
 
     setIsConfettiVisible(true);
-    playRoundCompleteSound();
-    vibrateRoundComplete();
+    gameFeedback.end();
 
     Animated.stagger(
       18,
@@ -395,6 +331,14 @@ export default function GameScreen() {
   const activeRoundRef = useRef<ActiveRound | null>(null);
   const roundStatsRef = useRef<RoundSnapshot>({});
   const wasRoundPausedRef = useRef(false);
+
+  useEffect(() => {
+    void gameFeedback.prepare();
+
+    return () => {
+      gameFeedback.release();
+    };
+  }, []);
 
   // "Play now" on the home screen skips the time-mode picker.
   useEffect(() => {
@@ -579,7 +523,7 @@ export default function GameScreen() {
     if (wasPausedDuringRoundRef.current && resumeCountdown === null) {
       wasPausedDuringRoundRef.current = false;
       setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
-      Vibration.vibrate(30);
+      gameFeedback.countdown();
     }
   }, [isAppPaused, isFinished, isOrientationBlocked, isRoundActive, resumeCountdown]);
 
@@ -594,7 +538,7 @@ export default function GameScreen() {
           return null;
         }
 
-        Vibration.vibrate(24);
+        gameFeedback.countdown();
         return current - 1;
       });
     }, 1000);
@@ -735,8 +679,7 @@ export default function GameScreen() {
       return;
     }
 
-    Vibration.vibrate(isUrgentCountdown ? 34 : 18);
-    playCountdownSound(isUrgentCountdown);
+    gameFeedback.tick(isUrgentCountdown);
   }, [isFinalCountdown, isFinished, isLandscape, isRoundActive, isUrgentCountdown, timeLeft]);
 
   useEffect(() => {
@@ -878,8 +821,11 @@ export default function GameScreen() {
 
   function animateFeedback(tone: Exclude<FeedbackTone, null>, callback?: () => void) {
     setFeedbackTone(tone);
-    Vibration.vibrate(tone === 'correct' ? 36 : [0, 18, 32, 18]);
-    playFeedbackSound(tone);
+    if (tone === 'correct') {
+      gameFeedback.correct();
+    } else {
+      gameFeedback.pass();
+    }
 
     flashOpacity.setValue(0);
     contentScale.setValue(0.94);
@@ -1070,7 +1016,7 @@ export default function GameScreen() {
   function beginRoundWithCountdown() {
     setIsRoundActive(true);
     setResumeCountdown(RESUME_COUNTDOWN_SECONDS);
-    Vibration.vibrate(30);
+    gameFeedback.countdown();
   }
 
   function showQuickHintIfLearning() {
