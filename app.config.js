@@ -125,9 +125,11 @@ export default {
       revenueCatConsumableProductId: env('REVENUECAT_CONSUMABLE_PRODUCT_ID'),
       revenueCatLifetimePackageId: env('REVENUECAT_LIFETIME_PACKAGE_ID'),
       revenueCatLifetimeProductId: env('REVENUECAT_LIFETIME_PRODUCT_ID'),
-      // Google Play product ids must be lowercase, so Android has its own.
-      revenueCatAndroidConsumableProductId: env('REVENUECAT_ANDROID_CONSUMABLE_PRODUCT_ID'),
-      revenueCatAndroidLifetimeProductId: env('REVENUECAT_ANDROID_LIFETIME_PRODUCT_ID'),
+      // Google Play product ids must be lowercase, so Android has its own. The defaults keep
+      // EAS builds working when these env vars are not set there (.env is not uploaded).
+      revenueCatAndroidConsumableProductId:
+        env('REVENUECAT_ANDROID_CONSUMABLE_PRODUCT_ID') ?? 'pass_24h',
+      revenueCatAndroidLifetimeProductId: env('REVENUECAT_ANDROID_LIFETIME_PRODUCT_ID') ?? 'lifetime',
     },
   },
 };
