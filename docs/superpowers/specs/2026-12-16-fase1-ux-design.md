@@ -57,7 +57,9 @@ function readTilt(
 
 ```ts
 export const gameFeedback = {
-  prepare(): Promise<void>; // modo de áudio + pré-carrega os players
+  prepare(): Promise<void>; // modo de áudio + pré-carrega os players (idempotente)
+  stopAll(): void;          // pausa todos os players sem descarregar
+  release(): void;          // descarrega os players (usado nos testes)
   correct(): void;          // som + Haptics.notificationAsync(Success)
   pass(): void;             // som + Haptics.impactAsync(Light)
   tick(urgent: boolean): void; // som + Haptics.selectionAsync()
@@ -68,12 +70,14 @@ export const gameFeedback = {
 
 - Áudio toca no modo silencioso (`playsInSilentMode: true`), não pausa a música de outros apps (mistura).
 - Toda chamada é à prova de falha: erro de áudio ou haptics vira `console.warn`, nunca quebra a partida.
+- `prepare()` roda uma vez na abertura do app (`app/_layout.tsx`), para o primeiro bipe do 3-2-1 já tocar; a tela de jogo chama de novo ao montar (idempotente). Ao desmontar, a tela de jogo chama `stopAll()` (silencia sem descarregar), não `release()`, para a próxima rodada não começar muda.
+- Repetir um som que já tocou espera o `seekTo(0)` terminar antes do `play()` (no iOS o player fica parado no fim e o replay sairia mudo).
 - Substitui em `app/game.tsx`: `playTone`, `playFeedbackSound`, `playCountdownSound`, `playRoundCompleteSound`, `vibrateRoundComplete` e as chamadas a `Vibration` da partida.
 
 ## 3. Fluxo da partida
 
 - **Sem tela de ritmo.** Categorias → jogo passa `autostart: 'normal'`, como o "Jogar agora". Se o jogo abrir sem `autostart`, também começa em `normal`. O bloco `setupContainer` (escolha Quick/Normal/Party) sai. `TIME_MODES` continua para analytics.
-- **Botão fechar.** Um "×" no canto superior esquerdo da tela de jogo, visível fora do flash de feedback, chama `router.back()` (ou `router.replace('/')` se não houver para onde voltar). O `round_abandoned` com `reason: 'left_game'` já dispara no desmonte.
+- **Botão fechar.** Um "×" no canto superior esquerdo da tela de jogo, escondido enquanto a rodada corre com cartas na tela (`isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused`) e no flash de feedback; aparece no tutorial, no 3-2-1, com o jogo pausado (celular em pé ou app inativo) e no resultado. Chama `router.back()` (ou `router.replace('/')` se não houver para onde voltar). O `round_abandoned` com `reason: 'left_game'` já dispara no desmonte.
 - **Resultado.**
   - HUD (acertos, tempo, deck) escondido quando a rodada terminou.
   - Botão principal: "Próximo jogador" → `handleRestart` atual (mesmo deck, cartas novas, 3-2-1).
