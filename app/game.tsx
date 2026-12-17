@@ -43,7 +43,7 @@ import {
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat } from '@/lib/revenuecat';
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
-import { INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
+import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
 
 // ATT is offered at most once per app process, even if the game screen remounts.
 let trackingOfferedThisSession = false;
@@ -62,6 +62,9 @@ const URGENT_COUNTDOWN_SECONDS = 5;
 const RESUME_COUNTDOWN_SECONDS = 3;
 // The quick gesture hint only shows while the player is still learning.
 const QUICK_HINT_MAX_ROUNDS = 3;
+// The gesture hint stays up through the 3-2-1 and this long into live play, so it is
+// still readable when the first card appears.
+const GESTURE_HINT_LINGER_MS = 1500;
 // Easy, universally known cards for the first-run practice round.
 const PRACTICE_ITEM_IDS = ['animals_1', 'food_1', 'countries_1', 'animals_2'];
 const PRACTICE_CATEGORY_IDS = ['animals', 'food', 'countries'];
@@ -295,6 +298,9 @@ export default function GameScreen() {
   // Phone locked, call, Control Center, app switcher: the round must not keep running.
   const isAppPaused = isRoundActive && !isAppActive && !isFinished;
   const isResumeCountingDown = resumeCountdown !== null;
+  // Cards on screen and the timer running: the only state without the × button.
+  const isRoundLive =
+    isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused;
   const feedbackColor = feedbackTone === 'correct' ? '#22C55E' : '#EF4444';
   const progressText = hasItems ? `${currentIndex + 1}/${items.length}` : '--';
   const timerProgress = timeLeft / totalTimeInSeconds;
@@ -343,10 +349,12 @@ export default function GameScreen() {
   const wasRoundPausedRef = useRef(false);
 
   useEffect(() => {
+    // Already prepared at app start (app/_layout.tsx); idempotent.
     void gameFeedback.prepare();
 
     return () => {
-      gameFeedback.release();
+      // Keep the players loaded so the next round's first 3-2-1 beep is not silent.
+      gameFeedback.stopAll();
     };
   }, []);
 
@@ -656,6 +664,49 @@ export default function GameScreen() {
     tiltStateRef.current = INITIAL_TILT_STATE;
   }, [roundSeed]);
 
+  // A tilt held during the 3-2-1 must not fire the moment play starts: re-arm from neutral.
+  const wasResumeCountingDownRef = useRef(isResumeCountingDown);
+  useEffect(() => {
+    if (wasResumeCountingDownRef.current && !isResumeCountingDown) {
+      tiltStateRef.current = INITIAL_TILT_STATE;
+    }
+
+    wasResumeCountingDownRef.current = isResumeCountingDown;
+  }, [isResumeCountingDown]);
+
+  // The gesture hint lingers through the countdown and a moment into live play, then fades.
+  useEffect(() => {
+    if (!isTutorialVisible) {
+      return;
+    }
+
+    if (!isRoundActive || isFinished) {
+      tutorialOpacity.stopAnimation();
+      tutorialOpacity.setValue(0);
+      setIsTutorialVisible(false);
+      return;
+    }
+
+    if (!isRoundLive) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      Animated.timing(tutorialOpacity, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          setIsTutorialVisible(false);
+        }
+      });
+    }, GESTURE_HINT_LINGER_MS);
+
+    return () => clearTimeout(timer);
+  }, [isFinished, isRoundActive, isRoundLive, isTutorialVisible, tutorialOpacity]);
+
   useEffect(() => {
     return () => {
       if (postRoundPaywallTimerRef.current) {
@@ -778,18 +829,20 @@ export default function GameScreen() {
         !isRoundActive ||
         isResumeCountingDown ||
         isFinishedRef.current ||
-        isFeedbackActiveRef.current ||
         !hasItemsRef.current
       ) {
         return;
       }
 
-      const result = readTilt(
-        sample,
-        tiltStateRef.current,
-        Date.now(),
-        Platform.OS === 'android' ? 'android' : 'ios'
-      );
+      const platform = Platform.OS === 'android' ? 'android' : 'ios';
+
+      // The head returns to rest during the feedback flash: arm then, but never fire.
+      if (isFeedbackActiveRef.current) {
+        tiltStateRef.current = armTilt(sample, tiltStateRef.current, platform);
+        return;
+      }
+
+      const result = readTilt(sample, tiltStateRef.current, Date.now(), platform);
       tiltStateRef.current = result.state;
 
       if (result.action === 'correct') {
@@ -991,25 +1044,18 @@ export default function GameScreen() {
     });
   }
 
+  // Fades in now; the linger effect fades it out GESTURE_HINT_LINGER_MS into live play.
   function showTutorial() {
     setIsTutorialVisible(true);
+    tutorialOpacity.stopAnimation();
     tutorialOpacity.setValue(0);
 
-    Animated.sequence([
-      Animated.timing(tutorialOpacity, {
-        toValue: 1,
-        duration: 180,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.delay(1600),
-      Animated.timing(tutorialOpacity, {
-        toValue: 0,
-        duration: 220,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start(() => setIsTutorialVisible(false));
+    Animated.timing(tutorialOpacity, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
   }
 
   function clearPostRoundPaywallTimer() {
@@ -1293,7 +1339,8 @@ export default function GameScreen() {
             styles.hud,
             isCompactPortrait && styles.hudCompact,
             isLandscape && styles.hudLandscape,
-            { paddingLeft: insets.left + 44 },
+            // Clears the × button; mirrored on the right so the timer stays centered.
+            { paddingLeft: insets.left + 44, paddingRight: insets.right + 44 },
           ]}>
           <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
             <Text
@@ -1534,7 +1581,12 @@ export default function GameScreen() {
       </Animated.View>
 
       {isTutorialVisible ? (
-        <Animated.View pointerEvents="none" style={[styles.tutorialOverlay, { opacity: tutorialOpacity }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tutorialOverlay,
+            { bottom: insets.bottom + 12, opacity: tutorialOpacity },
+          ]}>
           <View style={styles.tutorialPanel}>
             <Text style={styles.tutorialText}>{t('app.game.tutorialDown')}</Text>
             <Text style={styles.tutorialText}>{t('app.game.tutorialUp')}</Text>
@@ -1559,7 +1611,7 @@ export default function GameScreen() {
         </View>
       ) : null}
 
-      {!isFeedbackActive ? (
+      {!isRoundLive && !isFeedbackActive ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('app.game.close')}
@@ -2207,12 +2259,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
+  // Above the 3-2-1 overlay (zIndex 4) and anchored to the bottom edge, so it never
+  // overlaps the centered countdown panel (~140pt tall) even on 320pt-tall landscape.
   tutorialOverlay: {
     position: 'absolute',
     right: 12,
-    bottom: 106,
     left: 12,
-    zIndex: 3,
+    zIndex: 5,
     alignItems: 'center',
   },
   tutorialPanel: {

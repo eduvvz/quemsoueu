@@ -1,4 +1,4 @@
-import { INITIAL_TILT_STATE, readTilt, TiltState } from '../lib/tilt';
+import { armTilt, INITIAL_TILT_STATE, readTilt, TiltState } from '../lib/tilt';
 
 const ios = (z: number) => ({ x: 0, y: 0, z });
 
@@ -53,5 +53,39 @@ describe('readTilt', () => {
     const armed = readTilt(ios(0), INITIAL_TILT_STATE, 500, 'ios').state;
     const r = readTilt({ x: 0.9, y: -0.9, z: 0.05 }, armed, 1000, 'ios');
     expect(r.action).toBeNull();
+  });
+});
+
+describe('armTilt', () => {
+  const fired: TiltState = { ready: false, lastTriggerAt: 1234 };
+
+  it('arma no neutro', () => {
+    expect(armTilt(ios(0.1), fired, 'ios')).toEqual({ ready: true, lastTriggerAt: 1234 });
+    expect(armTilt(ios(-0.14), fired, 'ios').ready).toBe(true);
+  });
+
+  it('não arma fora do neutro', () => {
+    expect(armTilt(ios(0.3), fired, 'ios')).toBe(fired);
+    expect(armTilt(ios(-0.9), fired, 'ios')).toBe(fired);
+  });
+
+  it('nunca muda lastTriggerAt', () => {
+    for (const z of [-1, -0.7, -0.1, 0, 0.1, 0.7, 1]) {
+      expect(armTilt(ios(z), fired, 'ios').lastTriggerAt).toBe(1234);
+      expect(armTilt(ios(z), fired, 'android').lastTriggerAt).toBe(1234);
+    }
+  });
+
+  it('android: arma no neutro e o gesto seguinte respeita o sinal invertido', () => {
+    expect(armTilt(ios(0.7), fired, 'android')).toBe(fired);
+    const armed = armTilt(ios(0.05), fired, 'android');
+    expect(armed.ready).toBe(true);
+    expect(readTilt(ios(-0.7), armed, 2000, 'android').action).toBe('correct');
+    expect(readTilt(ios(0.7), armed, 2000, 'android').action).toBe('pass');
+  });
+
+  it('armado durante o feedback, o próximo gesto dispara sem novo neutro', () => {
+    const armed = armTilt(ios(0), fired, 'ios');
+    expect(readTilt(ios(-0.7), armed, 2000, 'ios').action).toBe('pass');
   });
 });

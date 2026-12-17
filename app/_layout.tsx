@@ -13,6 +13,7 @@ import {
 } from 'posthog-react-native';
 
 import { initializeGoogleMobileAds } from '@/lib/admob';
+import { gameFeedback } from '@/lib/game-feedback';
 import { t } from '@/lib/i18n';
 import { MonetizationProvider, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
@@ -93,6 +94,8 @@ export default function RootLayout() {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
     // The tracking permission is asked after the first round (app/game.tsx); ads read its status per request.
     void initializeGoogleMobileAds();
+    // Load the game sounds early so the first 3-2-1 beep of the first round is not silent.
+    void gameFeedback.prepare();
   }, []);
 
   useEffect(() => {

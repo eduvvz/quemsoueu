@@ -43,3 +43,19 @@ export function readTilt(
 
   return { action: null, state };
 }
+
+// Só arma (nunca dispara): usado enquanto o flash de feedback está na tela, que é
+// justamente quando a cabeça volta ao repouso. Sem isso o próximo gesto não arma.
+export function armTilt(
+  sample: { x: number; y: number; z: number },
+  state: TiltState,
+  platform: 'ios' | 'android'
+): TiltState {
+  const pitch = sample.z * DOWN_SIGN[platform];
+
+  if (Math.abs(pitch) <= TILT_NEUTRAL_THRESHOLD) {
+    return { ...state, ready: true };
+  }
+
+  return state;
+}

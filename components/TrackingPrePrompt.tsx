@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
   },
   button: {
-    alignSelf: 'stretch',
+    alignSelf: 'center',
     maxWidth: 420,
     width: '100%',
     minHeight: 56,

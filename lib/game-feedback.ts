@@ -16,6 +16,9 @@ const SOUND_SOURCES: Record<SoundName, number> = {
 let players: Partial<Record<SoundName, AudioPlayer>> = {};
 let preparePromise: Promise<void> | null = null;
 let generation = 0;
+// Players that already played once: AVPlayer stays at the end after finishing, so a
+// replay has to wait for the seek back to 0 or it plays nothing.
+const playedPlayers = new WeakSet<AudioPlayer>();
 
 function warn(message: string, error: unknown) {
   console.warn(`[game-feedback] ${message}`, error);
@@ -28,8 +31,38 @@ function playSound(name: SoundName) {
     return;
   }
 
-  Promise.resolve(player.seekTo(0)).catch((error) => warn('seekTo failed', error));
-  player.play();
+  const needsRewind = playedPlayers.has(player) || (player.currentTime ?? 0) > 0;
+
+  if (!needsRewind) {
+    player.play();
+    playedPlayers.add(player);
+    return;
+  }
+
+  let seek: Promise<unknown>;
+
+  try {
+    seek = Promise.resolve(player.seekTo(0));
+  } catch (error) {
+    warn('seekTo failed', error);
+    return;
+  }
+
+  seek.then(
+    () => {
+      // Released (or replaced) while seeking: never touch a removed player.
+      if (players[name] !== player) {
+        return;
+      }
+
+      try {
+        player.play();
+      } catch (error) {
+        warn('play failed', error);
+      }
+    },
+    (error) => warn('seekTo failed', error)
+  );
 }
 
 function runHaptic(task: () => Promise<void>) {
@@ -89,6 +122,18 @@ export const gameFeedback = {
     }
 
     return preparePromise;
+  },
+
+  // Silences everything but keeps the players loaded, so the next screen that plays a
+  // sound (or the next round) does not pay the load cost again.
+  stopAll() {
+    for (const player of Object.values(players)) {
+      try {
+        player?.pause();
+      } catch (error) {
+        warn('stop failed', error);
+      }
+    }
   },
 
   release() {
