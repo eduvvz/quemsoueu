@@ -1440,10 +1440,7 @@ export default function GameScreen() {
           <View />
         ) : isOrientationBlocked ? (
           <View style={styles.orientationWarning}>
-            <RotatePhoneHint
-              skipLabel={isPracticeRound ? t('app.game.firstRun.skipPractice') : undefined}
-              onSkip={isPracticeRound ? skipTutorial : undefined}
-            />
+            <RotatePhoneHint />
           </View>
         ) : (
           <Animated.View

@@ -1,15 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { GameButton } from '@/components/ui/GameButton';
 import { GameText } from '@/components/ui/GameText';
 import { t } from '@/lib/i18n';
 import { theme } from '@/lib/theme';
-
-type RotatePhoneHintProps = {
-  skipLabel?: string;
-  onSkip?: () => void;
-};
 
 const PHONE_WIDTH = 84;
 const PHONE_HEIGHT = 150;
@@ -18,7 +12,7 @@ const PHONE_HEIGHT = 150;
  * Shown while the phone is upright during a round: a phone in the game's colors turns on its
  * side, on a loop, with the two things to do (turn it, then put it on the forehead).
  */
-export function RotatePhoneHint({ skipLabel, onSkip }: RotatePhoneHintProps) {
+export function RotatePhoneHint() {
   const turn = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -102,7 +96,6 @@ export function RotatePhoneHint({ skipLabel, onSkip }: RotatePhoneHintProps) {
         ))}
       </View>
 
-      {skipLabel && onSkip ? <GameButton variant="link" label={skipLabel} onPress={onSkip} /> : null}
     </View>
   );
 }
