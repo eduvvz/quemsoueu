@@ -63,6 +63,14 @@
     "party_mode": {
       "name": "Modo Fiesta",
       "description": "Una mezcla aleatoria de personas famosas, objetos, lugares, comidas, animales, marcas y conceptos."
+    },
+    "american_personalities": {
+      "name": "Personalidades Estadounidenses",
+      "description": "Íconos de la historia, el cine, la TV, la música, la literatura y los negocios de EE. UU."
+    },
+    "christmas": {
+      "name": "Navidad",
+      "description": "Papá Noel, renos, adornos, comidas, películas y tradiciones navideñas."
     }
   }
 }
