@@ -37,7 +37,7 @@
         "one": "1 modo selecionado",
         "other": "%{count} modos selecionados"
       },
-      "lockedNotice": "Jogue uma partida grátis primeiro. Depois você pode liberar os decks PRO."
+      "lockedNotice": "Jogue uma partida grátis primeiro. Depois você pode liberar os decks Premium."
     },
     "game": {
       "pass": "Passar",
@@ -88,7 +88,7 @@
       "freeCtaAd": "Assistir anúncio",
       "freeCtaLoading": "Carregando",
       "adLoadFailed": "Não foi possível carregar o anúncio. Tente de novo.",
-      "freeCtaCooldown": "%{time}",
+      "freeCtaCooldown": "Novo anúncio em %{time}",
       "freeCtaBrowse": "Continuar",
       "purchaseLoading": "Abrindo",
       "passLabel": "Pass 24h",
