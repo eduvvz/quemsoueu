@@ -50,6 +50,9 @@ export function GameButton({
         style,
       ]}>
       <GameText
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         variant={isLink ? 'label' : 'heading'}
         tone={variant === 'primary' ? 'onAccent' : isLink ? 'muted' : 'default'}
         style={isLink && styles.linkText}>
@@ -64,7 +67,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.md,
-    paddingHorizontal: theme.space.xl,
+    paddingHorizontal: theme.space.lg,
   },
   lg: {
     minHeight: 56,
@@ -88,6 +91,8 @@ const styles = StyleSheet.create({
   },
   secondary: {
     backgroundColor: theme.colors.surface,
+    // Same total height as the primary, whose face sits on a hard shadow.
+    marginBottom: SHADOW_DEPTH,
   },
   secondaryPressed: {
     backgroundColor: theme.colors.surfaceRaised,

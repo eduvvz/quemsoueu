@@ -68,9 +68,18 @@
       "nextPlayer": "Próximo jogador",
       "changeDeck": "Trocar deck",
       "close": "Fechar",
-      "scoreCount": "%{count} acertos",
-      "correctCount": "acertos",
-      "passCount": "passes",
+      "scoreCount": {
+        "one": "%{count} acerto",
+        "other": "%{count} acertos"
+      },
+      "correctCount": {
+        "one": "acerto",
+        "other": "acertos"
+      },
+      "passCount": {
+        "one": "passe",
+        "other": "passes"
+      },
       "passedTag": "passou",
       "noCards": "Nenhuma carta nesta rodada"
     },

@@ -25,6 +25,7 @@ import { PremiumOfferModal } from '@/components/PremiumOfferModal';
 import { toTrackingStatus, TrackingPrePrompt } from '@/components/TrackingPrePrompt';
 import { showInterstitialAdBetweenRounds } from '@/lib/admob';
 import { buildDeck, markCardSeen } from '@/lib/card-history';
+import { FEEDBACK_CONTENT_MS, FEEDBACK_FLASH_MS } from '@/lib/feedback-timing';
 import { getCategoryItems } from '@/lib/category-items';
 import { gameFeedback } from '@/lib/game-feedback';
 import { t } from '@/lib/i18n';
@@ -906,13 +907,14 @@ export default function GameScreen() {
       Animated.sequence([
         Animated.timing(flashOpacity, {
           toValue: 1,
-          duration: 70,
+          duration: FEEDBACK_FLASH_MS.fadeIn,
           easing: Easing.out(Easing.quad),
           useNativeDriver: false,
         }),
+        Animated.delay(FEEDBACK_FLASH_MS.hold),
         Animated.timing(flashOpacity, {
           toValue: 0,
-          duration: 130,
+          duration: FEEDBACK_FLASH_MS.fadeOut,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: false,
         }),
@@ -921,13 +923,13 @@ export default function GameScreen() {
         Animated.parallel([
           Animated.timing(contentScale, {
             toValue: 1.02,
-            duration: 140,
+            duration: FEEDBACK_CONTENT_MS.pop,
             easing: Easing.out(Easing.back(1.4)),
             useNativeDriver: true,
           }),
           Animated.timing(contentTranslateY, {
             toValue: -6,
-            duration: 140,
+            duration: FEEDBACK_CONTENT_MS.pop,
             easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
@@ -935,13 +937,13 @@ export default function GameScreen() {
         Animated.parallel([
           Animated.timing(contentScale, {
             toValue: 1,
-            duration: 180,
+            duration: FEEDBACK_CONTENT_MS.settle,
             easing: Easing.inOut(Easing.cubic),
             useNativeDriver: true,
           }),
           Animated.timing(contentTranslateY, {
             toValue: 0,
-            duration: 180,
+            duration: FEEDBACK_CONTENT_MS.settle,
             easing: Easing.inOut(Easing.cubic),
             useNativeDriver: true,
           }),
@@ -1352,7 +1354,7 @@ export default function GameScreen() {
                     {score}
                   </GameText>
                   <GameText variant="label" tone="muted">
-                    {t('app.game.correctCount')}
+                    {t('app.game.correctCount', { count: score })}
                   </GameText>
                 </View>
                 <View style={styles.resultNumber}>
@@ -1360,7 +1362,7 @@ export default function GameScreen() {
                     {passes}
                   </GameText>
                   <GameText variant="label" tone="muted">
-                    {t('app.game.passCount')}
+                    {t('app.game.passCount', { count: passes })}
                   </GameText>
                 </View>
               </View>

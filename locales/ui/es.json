@@ -68,9 +68,18 @@
       "nextPlayer": "Siguiente jugador",
       "changeDeck": "Cambiar mazo",
       "close": "Cerrar",
-      "scoreCount": "%{count} aciertos",
-      "correctCount": "aciertos",
-      "passCount": "pases",
+      "scoreCount": {
+        "one": "%{count} acierto",
+        "other": "%{count} aciertos"
+      },
+      "correctCount": {
+        "one": "acierto",
+        "other": "aciertos"
+      },
+      "passCount": {
+        "one": "pase",
+        "other": "pases"
+      },
       "passedTag": "pasó",
       "noCards": "Ninguna carta en esta ronda"
     },

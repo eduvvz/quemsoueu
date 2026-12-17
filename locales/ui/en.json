@@ -68,9 +68,18 @@
       "nextPlayer": "Next player",
       "changeDeck": "Change deck",
       "close": "Close",
-      "scoreCount": "%{count} correct",
-      "correctCount": "correct",
-      "passCount": "passes",
+      "scoreCount": {
+        "one": "%{count} correct",
+        "other": "%{count} correct"
+      },
+      "correctCount": {
+        "one": "correct",
+        "other": "correct"
+      },
+      "passCount": {
+        "one": "pass",
+        "other": "passes"
+      },
       "passedTag": "passed",
       "noCards": "No cards this round"
     },
