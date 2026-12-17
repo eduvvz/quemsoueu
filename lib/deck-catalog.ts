@@ -51,9 +51,15 @@ export function getDeckOfDay(tiles: DeckTile[]) {
   return tiles.find((tile) => tile.isDeckOfDay) ?? null;
 }
 
-/** Decks "Misturar tudo" plays: every deck the player can open, in catalog order. */
+/**
+ * Decks "Misturar tudo" plays, in catalog order: every deck the player can open, except
+ * decks unlocked by an ad. Each round played with a deck spends one of its ad rounds, so
+ * mixing them in would use up rounds the player never chose to spend.
+ */
 export function getMixCategoryIds(tiles: DeckTile[]) {
-  return tiles.filter((tile) => !tile.isLocked).map((tile) => tile.category.id);
+  return tiles
+    .filter((tile) => !tile.isLocked && tile.adRoundsLeft === null)
+    .map((tile) => tile.category.id);
 }
 
 function shuffle<T>(items: T[], random: () => number) {

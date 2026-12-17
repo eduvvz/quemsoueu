@@ -74,6 +74,15 @@ describe('catálogo de decks', () => {
     expect(ids).toEqual([...ids].sort((a, b) => orderOf(a) - orderOf(b)));
   });
 
+  test('Misturar tudo não gasta as rodadas de um deck liberado por anúncio', () => {
+    const unlock = (id: string, requiresUnlock: boolean): UnlockState =>
+      !requiresUnlock ? 'free' : id === 'fantasy_creatures' ? 'ad_session' : 'locked';
+    const tiles = buildDeckTiles(NOON_UTC, unlock, { fantasy_creatures: { roundsRemaining: 3 } });
+
+    expect(getMixCategoryIds(tiles)).not.toContain('fantasy_creatures');
+    expect(getMixCategoryIds(tiles)).toHaveLength(9);
+  });
+
   test('deck do dia vira às 03:00 UTC', () => {
     const before = Date.UTC(2026, 11, 18, 2, 59);
     const after = Date.UTC(2026, 11, 18, 3, 0);

@@ -177,6 +177,12 @@ export default function HomeScreen() {
   }
 
   function openPreview(id: PreviewId) {
+    // A second tap while a round starts would land on the grid under the button and open
+    // a sheet on top of the game screen (the sheet provider wraps the whole stack).
+    if (isBusyRef.current) {
+      return;
+    }
+
     const tile = tiles.find((candidate) => candidate.category.id === id);
     const cards =
       id === MIX_ID
