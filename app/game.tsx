@@ -340,14 +340,14 @@ export default function GameScreen() {
     };
   }, []);
 
-  // "Play now" on the home screen skips the time-mode picker.
+  // The round always starts right away; there is no time-mode picker.
   useEffect(() => {
-    if (didAutostartRef.current || !isTimeMode(params.autostart)) {
+    if (didAutostartRef.current) {
       return;
     }
 
     didAutostartRef.current = true;
-    startRoundRef.current(params.autostart);
+    startRoundRef.current(isTimeMode(params.autostart) ? params.autostart : 'normal');
   }, [params.autostart]);
 
   if (activeRoundRef.current) {
@@ -1237,93 +1237,96 @@ export default function GameScreen() {
         </View>
       ) : null}
 
-      <View
-        style={[
-          styles.hud,
-          isCompactPortrait && styles.hudCompact,
-          isLandscape && styles.hudLandscape,
-        ]}>
-        <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-          <Text
-            style={styles.hudLabel}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}>
-            {t('app.game.scoreLabel')}
-          </Text>
-          <Text
-            style={styles.hudValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}>
-            {score}
-          </Text>
-        </View>
-
+      {!isFinished ? (
         <View
           style={[
-            styles.timerContainer,
-            isCompactPortrait && styles.timerContainerCompact,
-            isFinalCountdown && styles.timerDanger,
-            isFeedbackActive && styles.timerFeedback,
+            styles.hud,
+            isCompactPortrait && styles.hudCompact,
+            isLandscape && styles.hudLandscape,
+            { paddingLeft: insets.left + 44 },
           ]}>
-          <Text
-            style={[
-              styles.timer,
-              isFinalCountdown && styles.timerDangerText,
-              isFeedbackActive && styles.inverseText,
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.78}>
-            {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
-          </Text>
-          {isFeedbackActive ? (
+          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
             <Text
-              style={[
-                styles.feedbackText,
-                styles.feedbackTextActive,
-              ]}
+              style={styles.hudLabel}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.72}>
-              {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
+              {t('app.game.scoreLabel')}
             </Text>
-          ) : null}
-          <View style={styles.timerBarTrack}>
-            <View
+            <Text
+              style={styles.hudValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}>
+              {score}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.timerContainer,
+              isCompactPortrait && styles.timerContainerCompact,
+              isFinalCountdown && styles.timerDanger,
+              isFeedbackActive && styles.timerFeedback,
+            ]}>
+            <Text
               style={[
-                styles.timerBarFill,
-                isFinalCountdown && styles.timerBarFillDanger,
-                { width: `${Math.max(timerProgress, 0) * 100}%` },
+                styles.timer,
+                isFinalCountdown && styles.timerDangerText,
+                isFeedbackActive && styles.inverseText,
               ]}
-            />
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}>
+              {isPracticeRound ? t('app.game.practiceLabel') : formatTime(timeLeft)}
+            </Text>
+            {isFeedbackActive ? (
+              <Text
+                style={[
+                  styles.feedbackText,
+                  styles.feedbackTextActive,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}>
+                {t(feedbackTone === 'correct' ? 'app.game.feedbackCorrect' : 'app.game.feedbackPass')}
+              </Text>
+            ) : null}
+            <View style={styles.timerBarTrack}>
+              <View
+                style={[
+                  styles.timerBarFill,
+                  isFinalCountdown && styles.timerBarFillDanger,
+                  { width: `${Math.max(timerProgress, 0) * 100}%` },
+                ]}
+              />
+            </View>
           </View>
-        </View>
 
-        <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
-          <Text
-            style={styles.hudLabel}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}>
-            {t('app.game.deckLabel')}
-          </Text>
-          <Text
-            style={styles.hudValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}>
-            {progressText}
-          </Text>
-        </View>
-
-        {isOrientationBlocked || isAppPaused ? (
-          <View style={styles.pausedBadge}>
-            <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
+          <View style={[styles.hudPill, isCompactPortrait && styles.hudPillCompact]}>
+            <Text
+              style={styles.hudLabel}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}>
+              {t('app.game.deckLabel')}
+            </Text>
+            <Text
+              style={styles.hudValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}>
+              {progressText}
+            </Text>
           </View>
-        ) : null}
-      </View>
+
+          {isOrientationBlocked || isAppPaused ? (
+            <View style={styles.pausedBadge}>
+              <Text style={styles.pausedBadgeText}>{t('app.game.paused')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <Animated.View
         style={[
@@ -1334,37 +1337,7 @@ export default function GameScreen() {
           },
         ]}>
         {!isRoundActive ? (
-          <View style={styles.setupContainer}>
-            <Text style={styles.setupEyebrow}>{t('app.game.timeModeEyebrow')}</Text>
-            <Text style={styles.setupTitle}>{t('app.game.timeModeTitle')}</Text>
-            <View style={styles.timeModeGrid}>
-              {(['quick', 'normal', 'party'] as const).map((timeMode) => (
-                <Pressable
-                  key={timeMode}
-                  onPress={() => startRound(timeMode)}
-                  style={({ pressed }) => [
-                    styles.timeModeButton,
-                    timeMode === 'normal' && styles.timeModeButtonHot,
-                    pressed && styles.buttonPressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.timeModeTitle,
-                      timeMode === 'normal' && styles.timeModeTitleHot,
-                    ]}>
-                    {t(`app.game.timeModes.${timeMode}.name`)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.timeModeMeta,
-                      timeMode === 'normal' && styles.timeModeMetaHot,
-                    ]}>
-                    {t(`app.game.timeModes.${timeMode}.duration`)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          <View />
         ) : isFinished ? (
           <View style={[styles.resultContainer, isLandscape && styles.resultContainerLandscape]}>
             <Text style={[styles.resultTitle, isLandscape && styles.resultTitleLandscape]}>
@@ -1414,7 +1387,7 @@ export default function GameScreen() {
               </View>
 
               <View style={styles.resultDetailColumn}>
-                <Text style={styles.resultDetailTitle}>{t('app.game.missedDetails')}</Text>
+                <Text style={styles.resultDetailTitle}>{t('app.game.passLabel')}</Text>
                 <ScrollView
                   nestedScrollEnabled
                   showsVerticalScrollIndicator={false}
@@ -1426,7 +1399,7 @@ export default function GameScreen() {
                       </Text>
                     ))
                   ) : (
-                    <Text style={styles.resultDetailEmpty}>{t('app.game.noMisses')}</Text>
+                    <Text style={styles.resultDetailEmpty}>{t('app.game.noPasses')}</Text>
                   )}
                 </ScrollView>
               </View>
@@ -1536,6 +1509,21 @@ export default function GameScreen() {
         </View>
       ) : null}
 
+      {!isFeedbackActive ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('app.game.close')}
+          hitSlop={8}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          style={({ pressed }) => [
+            styles.closeButton,
+            { top: insets.top + 8, left: insets.left + 12 },
+            pressed && styles.buttonPressed,
+          ]}>
+          <Text style={styles.closeButtonText}>×</Text>
+        </Pressable>
+      ) : null}
+
       <View style={[styles.bottomArea, isLandscape && styles.bottomAreaLandscape]}>
         {!isRoundActive ? null : isFinished ? (
           <View style={styles.finishedActions}>
@@ -1543,24 +1531,24 @@ export default function GameScreen() {
               disabled={isBetweenRoundsAdLoading}
               onPress={handleRestart}
               style={({ pressed }) => [
-                styles.secondaryButton,
-                styles.finishedButton,
+                styles.primaryButton,
+                styles.finishedButtonPrimary,
                 isBetweenRoundsAdLoading && styles.disabledButton,
                 pressed && styles.buttonPressed,
               ]}>
-              <Text style={styles.secondaryButtonText}>{t('app.game.restart')}</Text>
+              <Text style={styles.primaryButtonText}>{t('app.game.nextPlayer')}</Text>
             </Pressable>
 
             <Pressable
               disabled={isBetweenRoundsAdLoading}
               onPress={handleNewMatch}
               style={({ pressed }) => [
-                styles.primaryButton,
+                styles.secondaryButton,
                 styles.finishedButton,
                 isBetweenRoundsAdLoading && styles.disabledButton,
                 pressed && styles.buttonPressed,
               ]}>
-              <Text style={styles.primaryButtonText}>{t('app.game.newMatch')}</Text>
+              <Text style={styles.secondaryButtonText}>{t('app.game.changeDeck')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -1877,68 +1865,6 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '900',
   },
-  setupContainer: {
-    width: '100%',
-    maxWidth: 560,
-    alignItems: 'center',
-    gap: 14,
-    borderRadius: 30,
-    backgroundColor: '#1F2937',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    padding: 22,
-  },
-  setupEyebrow: {
-    overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: '#F97316',
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    textTransform: 'uppercase',
-  },
-  setupTitle: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  timeModeGrid: {
-    width: '100%',
-    gap: 10,
-  },
-  timeModeButton: {
-    minHeight: 66,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  timeModeButtonHot: {
-    backgroundColor: '#FACC15',
-    borderColor: '#FACC15',
-  },
-  timeModeTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  timeModeTitleHot: {
-    color: '#111827',
-  },
-  timeModeMeta: {
-    color: 'rgba(255, 255, 255, 0.68)',
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 3,
-  },
-  timeModeMetaHot: {
-    color: 'rgba(17, 24, 39, 0.72)',
-  },
   nameText: {
     width: '100%',
     fontSize: 66,
@@ -2148,6 +2074,9 @@ const styles = StyleSheet.create({
   finishedButton: {
     flex: 1,
   },
+  finishedButtonPrimary: {
+    flex: 1.4,
+  },
   primaryButton: {
     flex: 1,
     minHeight: 58,
@@ -2250,6 +2179,24 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     lineHeight: 16,
     textAlign: 'center',
+  },
+  closeButton: {
+    position: 'absolute',
+    zIndex: 20,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  closeButtonText: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
   },
   resumeCountdownOverlay: {
     ...StyleSheet.absoluteFillObject,

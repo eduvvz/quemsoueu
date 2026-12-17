@@ -47,39 +47,19 @@
       "scoreLabel": "Acertos",
       "passLabel": "Passes",
       "correctDetails": "Acertos",
-      "missedDetails": "Erros",
       "noCorrect": "Nenhum acerto",
-      "noMisses": "Nenhum erro",
       "deckLabel": "Deck",
       "currentPrompt": "Quem sou eu?",
       "feedbackCorrect": "Ponto",
       "feedbackPass": "Passou",
       "empty": "Nenhum item encontrado.",
       "paused": "Pausado",
-      "timeModeEyebrow": "Tempo da rodada",
-      "timeModeTitle": "Escolha o ritmo",
-      "timeModes": {
-        "quick": {
-          "name": "Quick",
-          "duration": "60 segundos"
-        },
-        "normal": {
-          "name": "Normal",
-          "duration": "90 segundos"
-        },
-        "party": {
-          "name": "Party",
-          "duration": "120 segundos"
-        }
-      },
       "tutorialDown": "Abaixe a cabeça para acertar",
       "tutorialUp": "Levante a cabeça para passar",
       "resumeCountdown": "Prepare-se",
       "tiltHint": "Abaixe a cabeça se acertou, levante para passar. Ou use os botões.",
       "tiltHintPortraitTitle": "Posicione o celular na horizontal",
       "tiltHintPortrait": "Vire o celular para continuar.",
-      "restart": "Reiniciar partida",
-      "newMatch": "Nova partida",
       "firstRun": {
         "title": "Como jogar",
         "stepHold": "Coloque o celular na testa, com a tela virada para os amigos.",
@@ -89,7 +69,11 @@
         "skip": "Pular",
         "skipPractice": "Pular treino"
       },
-      "practiceLabel": "Treino"
+      "practiceLabel": "Treino",
+      "nextPlayer": "Próximo jogador",
+      "changeDeck": "Trocar deck",
+      "close": "Fechar",
+      "noPasses": "Nenhum passe"
     },
     "premium": {
       "offerBadge": "UPGRADE",

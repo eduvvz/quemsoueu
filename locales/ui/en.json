@@ -47,39 +47,19 @@
       "scoreLabel": "Correct answers",
       "passLabel": "Passes",
       "correctDetails": "Correct",
-      "missedDetails": "Misses",
       "noCorrect": "No correct answers",
-      "noMisses": "No misses",
       "deckLabel": "Deck",
       "currentPrompt": "Who am I?",
       "feedbackCorrect": "Point",
       "feedbackPass": "Pass",
       "empty": "No items found.",
       "paused": "Paused",
-      "timeModeEyebrow": "Round time",
-      "timeModeTitle": "Choose the pace",
-      "timeModes": {
-        "quick": {
-          "name": "Quick",
-          "duration": "60 seconds"
-        },
-        "normal": {
-          "name": "Normal",
-          "duration": "90 seconds"
-        },
-        "party": {
-          "name": "Party",
-          "duration": "120 seconds"
-        }
-      },
       "tutorialDown": "Lower your head to score",
       "tutorialUp": "Raise your head to pass",
       "resumeCountdown": "Get ready",
       "tiltHint": "Lower your head if you got it, raise it to pass. Or use the buttons.",
       "tiltHintPortraitTitle": "Hold your phone horizontally",
       "tiltHintPortrait": "Turn your phone to continue.",
-      "restart": "Restart match",
-      "newMatch": "New match",
       "firstRun": {
         "title": "How to play",
         "stepHold": "Hold the phone on your forehead, screen facing your friends.",
@@ -89,7 +69,11 @@
         "skip": "Skip",
         "skipPractice": "Skip practice"
       },
-      "practiceLabel": "Practice"
+      "practiceLabel": "Practice",
+      "nextPlayer": "Next player",
+      "changeDeck": "Change deck",
+      "close": "Close",
+      "noPasses": "No passes"
     },
     "premium": {
       "offerBadge": "UPGRADE",

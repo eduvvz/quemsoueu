@@ -47,39 +47,19 @@
       "scoreLabel": "Aciertos",
       "passLabel": "Pases",
       "correctDetails": "Aciertos",
-      "missedDetails": "Errores",
       "noCorrect": "Ningún acierto",
-      "noMisses": "Ningún error",
       "deckLabel": "Deck",
       "currentPrompt": "¿Quién soy?",
       "feedbackCorrect": "Punto",
       "feedbackPass": "Paso",
       "empty": "No se encontraron elementos.",
       "paused": "Pausado",
-      "timeModeEyebrow": "Tiempo de ronda",
-      "timeModeTitle": "Elige el ritmo",
-      "timeModes": {
-        "quick": {
-          "name": "Quick",
-          "duration": "60 segundos"
-        },
-        "normal": {
-          "name": "Normal",
-          "duration": "90 segundos"
-        },
-        "party": {
-          "name": "Party",
-          "duration": "120 segundos"
-        }
-      },
       "tutorialDown": "Baja la cabeza para acertar",
       "tutorialUp": "Levanta la cabeza para pasar",
       "resumeCountdown": "Prepárate",
       "tiltHint": "Baja la cabeza si acertaste, levántala para pasar. O usa los botones.",
       "tiltHintPortraitTitle": "Coloca el teléfono en horizontal",
       "tiltHintPortrait": "Gira el teléfono para continuar.",
-      "restart": "Reiniciar partida",
-      "newMatch": "Nueva partida",
       "firstRun": {
         "title": "Cómo jugar",
         "stepHold": "Ponte el celular en la frente, con la pantalla hacia tus amigos.",
@@ -89,7 +69,11 @@
         "skip": "Saltar",
         "skipPractice": "Saltar práctica"
       },
-      "practiceLabel": "Práctica"
+      "practiceLabel": "Práctica",
+      "nextPlayer": "Siguiente jugador",
+      "changeDeck": "Cambiar mazo",
+      "close": "Cerrar",
+      "noPasses": "Ningún pase"
     },
     "premium": {
       "offerBadge": "UPGRADE",
