@@ -83,14 +83,13 @@ export function DeckPreviewContent({
       <View style={styles.header}>
         <GameText style={styles.emoji}>{emoji}</GameText>
         <View style={styles.headerText}>
-          <GameText variant="title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {name}
+          <GameText
+            variant="title"
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}>
+            {isLocked ? `${name} 🔒` : name}
           </GameText>
-          {isLocked ? (
-            <GameText variant="label" tone="muted">
-              🔒
-            </GameText>
-          ) : null}
         </View>
       </View>
       <GameText tone="muted">{description}</GameText>
@@ -221,9 +220,6 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.sm,
   },
   emoji: {
     fontSize: 40,
@@ -240,7 +236,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
     padding: theme.space.sm,
   },
   cardText: {
@@ -260,7 +256,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.overlay,
   },
   sheetBackground: {
-    backgroundColor: theme.colors.surface,
+    // Same as the paywall; cards and the secondary button stand out in surface.
+    backgroundColor: theme.colors.background,
     borderTopLeftRadius: theme.radius.lg,
     borderTopRightRadius: theme.radius.lg,
   },

@@ -363,7 +363,7 @@ export default function HomeScreen() {
           },
         ]}>
         <View style={styles.topBar}>
-          <GameText variant="title">{t('app.home.logo')}</GameText>
+          <GameText variant="heading">{t('app.home.logo')}</GameText>
           <Pressable
             accessibilityRole="button"
             onPress={() => openPaywall(null)}
@@ -568,6 +568,9 @@ const styles = StyleSheet.create({
   },
   gridCell: {
     flex: 1,
+    // Equal columns whatever the label length.
+    flexBasis: 0,
+    minWidth: 0,
   },
   deckTile: {
     minHeight: 96,
@@ -577,10 +580,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surface,
     padding: theme.space.sm,
+    // Every tile has the mix tile's border width, so the 3 columns stay equal.
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   mixTile: {
     backgroundColor: theme.colors.surfaceRaised,
-    borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: theme.colors.accent,
   },
