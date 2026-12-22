@@ -2,7 +2,9 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 
 import {
   INITIAL_POSTURE_STABILITY,
+  LIVE_ROUND_PORTRAIT_STABILITY_MS,
   readPostureFromGravity,
+  screenLockForPosture,
   screenLockForSide,
   stepPosture,
   type PostureStability,
@@ -91,5 +93,58 @@ describe('posição do celular pela gravidade (não depende da trava de rotaçã
   test('a tela gira para o lado em que o topo do celular está', () => {
     expect(screenLockForSide('top-left')).toBe(ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT);
     expect(screenLockForSide('top-right')).toBe(ScreenOrientation.OrientationLock.LANDSCAPE_LEFT);
+  });
+});
+
+describe('trava da tela por plataforma', () => {
+  test('iOS: trava no lado do topo, e em pé quando está em pé', () => {
+    expect(screenLockForPosture('ios', 'top-left')).toBe(
+      ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT
+    );
+    expect(screenLockForPosture('ios', 'top-right')).toBe(
+      ScreenOrientation.OrientationLock.LANDSCAPE_LEFT
+    );
+    expect(screenLockForPosture('ios', 'portrait')).toBe(
+      ScreenOrientation.OrientationLock.PORTRAIT_UP
+    );
+  });
+
+  test('Android: deitado trava em paisagem (o sistema escolhe o lado), em pé libera', () => {
+    // LANDSCAPE vira SENSOR_LANDSCAPE no Android: gira entre os dois lados deitados, nunca
+    // para em pé, então uma inclinação forte ao passar não vira a tela no meio da rodada.
+    expect(screenLockForPosture('android', 'top-left')).toBe(
+      ScreenOrientation.OrientationLock.LANDSCAPE
+    );
+    expect(screenLockForPosture('android', 'top-right')).toBe(
+      ScreenOrientation.OrientationLock.LANDSCAPE
+    );
+    expect(screenLockForPosture('android', 'portrait')).toBe(
+      ScreenOrientation.OrientationLock.ALL
+    );
+  });
+});
+
+describe('pausa só com o celular em pé de verdade durante a rodada', () => {
+  const LIVE_MS = { portrait: LIVE_ROUND_PORTRAIT_STABILITY_MS, landscape: 120 };
+
+  test('em pé por menos de 1 s depois de passar não pausa', () => {
+    let step = stepPosture({ current: 'top-left', candidate: null, since: 0 }, UP, 0, LIVE_MS);
+    step = stepPosture(step.state, UP, 900, LIVE_MS);
+    expect(step.changed).toBeNull();
+
+    step = stepPosture(step.state, LEFT, 1000, LIVE_MS);
+    expect(step.changed).toBeNull();
+    expect(step.state.current).toBe('top-left');
+  });
+
+  test('levantar o celular para sair ainda pausa', () => {
+    let step = stepPosture({ current: 'top-left', candidate: null, since: 0 }, UP, 0, LIVE_MS);
+    step = stepPosture(step.state, UP, LIVE_ROUND_PORTRAIT_STABILITY_MS, LIVE_MS);
+
+    expect(step.changed).toBe('portrait');
+  });
+
+  test('pede mais tempo em pé que fora da rodada', () => {
+    expect(LIVE_ROUND_PORTRAIT_STABILITY_MS).toBeGreaterThan(STABLE_MS.portrait);
   });
 });
