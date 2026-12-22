@@ -22,11 +22,6 @@ jest.mock('expo-sensors', () => ({
       return { remove: () => mockAccelerometerListeners.delete(listener) };
     },
   },
-  DeviceMotion: {
-    setUpdateInterval: jest.fn(),
-    addListener: () => ({ remove: () => {} }),
-  },
-  DeviceMotionOrientation: { Portrait: 0, RightLandscape: 90, UpsideDown: 180, LeftLandscape: -90 },
 }));
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
@@ -41,6 +36,7 @@ jest.mock('expo-screen-orientation', () => ({
     DEFAULT: 0,
     ALL: 1,
     PORTRAIT_UP: 3,
+    LANDSCAPE: 5,
     LANDSCAPE_LEFT: 6,
     LANDSCAPE_RIGHT: 7,
   },

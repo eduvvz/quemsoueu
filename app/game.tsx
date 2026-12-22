@@ -1,4 +1,4 @@
-import { Accelerometer, DeviceMotion, DeviceMotionOrientation } from 'expo-sensors';
+import { Accelerometer } from 'expo-sensors';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { getTrackingPermissionsAsync } from 'expo-tracking-transparency';
@@ -58,8 +58,9 @@ import {
 import { shouldOfferTrackingPrompt } from '@/lib/tracking-permission';
 import {
   INITIAL_POSTURE_STABILITY,
+  LIVE_ROUND_PORTRAIT_STABILITY_MS,
   readPostureFromGravity,
-  screenLockForSide,
+  screenLockForPosture,
   stepPosture,
 } from '@/lib/device-posture';
 import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/tilt';
@@ -67,7 +68,6 @@ import { armTilt, INITIAL_TILT_STATE, readTilt, type TiltState } from '@/lib/til
 // ATT is offered at most once per app process, even if the game screen remounts.
 let trackingOfferedThisSession = false;
 
-const DEVICE_MOTION_UPDATE_MS = 100;
 const ACCELEROMETER_UPDATE_MS = 70;
 const PORTRAIT_STABILITY_MS = 300;
 const LANDSCAPE_STABILITY_MS = 120;
@@ -112,41 +112,6 @@ type ConfettiParticle = {
   size: number;
   top: number;
 };
-
-
-function getDevicePosture(orientation: DeviceMotionOrientation): DevicePosture {
-  if (
-    orientation === DeviceMotionOrientation.LeftLandscape ||
-    orientation === DeviceMotionOrientation.RightLandscape
-  ) {
-    return 'landscape';
-  }
-
-  if (
-    orientation === DeviceMotionOrientation.Portrait ||
-    orientation === DeviceMotionOrientation.UpsideDown
-  ) {
-    return 'portrait';
-  }
-
-  return 'unknown';
-}
-
-function getScreenOrientationFromDeviceMotion(
-  orientation: DeviceMotionOrientation
-): ScreenOrientation.Orientation {
-  switch (orientation) {
-    case DeviceMotionOrientation.LeftLandscape:
-      return ScreenOrientation.Orientation.LANDSCAPE_LEFT;
-    case DeviceMotionOrientation.RightLandscape:
-      return ScreenOrientation.Orientation.LANDSCAPE_RIGHT;
-    case DeviceMotionOrientation.UpsideDown:
-      return ScreenOrientation.Orientation.PORTRAIT_DOWN;
-    case DeviceMotionOrientation.Portrait:
-    default:
-      return ScreenOrientation.Orientation.PORTRAIT_UP;
-  }
-}
 
 function toRoundSource(value: string | undefined): RoundSource {
   return value === 'deck_of_day' || value === 'mix' ? value : 'deck_preview';
@@ -298,10 +263,9 @@ export default function GameScreen() {
     Array.from({ length: CONFETTI_PARTICLE_COUNT }, () => new Animated.Value(0))
   ).current;
   const tiltStateRef = useRef<TiltState>(INITIAL_TILT_STATE);
-  const orientationRef = useRef(ScreenOrientation.Orientation.PORTRAIT_UP);
   const devicePostureRef = useRef<DevicePosture>(devicePosture);
-  const postureCandidateRef = useRef<DevicePosture | null>(null);
-  const postureCandidateSinceRef = useRef(0);
+  // Read by the posture listener: while a round is in play, upright must hold longer to pause.
+  const isRoundInPlayRef = useRef(false);
   const recordedFinishedRoundSeedRef = useRef<number | null>(null);
   const celebratedFinishedRoundSeedRef = useRef<number | null>(null);
   // At most one interruption (post-round paywall or interstitial) per between-rounds
@@ -325,6 +289,8 @@ export default function GameScreen() {
   // Cards on screen and the timer running: the only state without the × button.
   const isRoundLive =
     isRoundActive && !isFinished && !isResumeCountingDown && !isOrientationBlocked && !isAppPaused;
+  // Includes the practice round and the resume 3-2-1: a pass or a wobble there must not pause.
+  isRoundInPlayRef.current = isRoundActive && !isFinished;
   const areControlsDisabled =
     isOrientationBlocked ||
     isAppPaused ||
@@ -529,26 +495,16 @@ export default function GameScreen() {
   }, []);
 
   useEffect(() => {
-    // On Android, DEFAULT honors the system auto-rotate toggle: with it off the screen never
-    // turns, DeviceMotion (which reads the display rotation there) never reports landscape,
-    // and the round can't start. ALL maps to FULL_SENSOR, which rotates regardless.
-    // On iOS the screen follows gravity through explicit locks (see the posture effect below),
-    // which also works with Portrait Orientation Lock on.
+    // Until the first posture settles. On Android, DEFAULT would honor the system auto-rotate
+    // toggle (with it off the screen never turns); ALL maps to FULL_SENSOR, which rotates
+    // regardless. From then on the posture effect below sets the lock from gravity.
     void ScreenOrientation.lockAsync(
       Platform.OS === 'android'
         ? ScreenOrientation.OrientationLock.ALL
         : ScreenOrientation.OrientationLock.PORTRAIT_UP
     );
-    void ScreenOrientation.getOrientationAsync().then((orientation) => {
-      orientationRef.current = orientation;
-    });
-
-    const orientationSubscription = ScreenOrientation.addOrientationChangeListener((event) => {
-      orientationRef.current = event.orientationInfo.orientation;
-    });
 
     return () => {
-      ScreenOrientation.removeOrientationChangeListener(orientationSubscription);
       void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
     };
   }, []);
@@ -860,65 +816,26 @@ export default function GameScreen() {
     gameFeedback.tick(isUrgentCountdown);
   }, [isFinalCountdown, isFinished, isLandscape, isRoundActive, isUrgentCountdown, timeLeft]);
 
-  // Android: DeviceMotion reads the display rotation, which ALL keeps following the sensor.
+  // Phone posture from gravity on both platforms, and the screen lock that follows it.
+  // iOS: UIDevice orientation stays portrait while Portrait Orientation Lock is on, so the
+  // round would never start. Android: the display rotation (what DeviceMotion reports) used
+  // to follow the sensor mid-round, and a pass (screen toward the ceiling) could turn it to
+  // portrait and pause the round. Gravity reads a near-flat phone as "undecided" and keeps
+  // the current posture; the landscape lock keeps the screen from turning.
   useEffect(() => {
-    if (Platform.OS !== 'android') {
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
       return;
     }
 
-    DeviceMotion.setUpdateInterval(DEVICE_MOTION_UPDATE_MS);
-
-    const subscription = DeviceMotion.addListener(({ orientation }) => {
-      orientationRef.current = getScreenOrientationFromDeviceMotion(orientation);
-      const nextPosture = getDevicePosture(orientation);
-
-      if (nextPosture === 'unknown') {
-        postureCandidateRef.current = null;
-        return;
-      }
-
-      if (devicePostureRef.current === nextPosture) {
-        postureCandidateRef.current = null;
-        return;
-      }
-
-      if (postureCandidateRef.current !== nextPosture) {
-        postureCandidateRef.current = nextPosture;
-        postureCandidateSinceRef.current = Date.now();
-        return;
-      }
-
-      const stabilityThreshold =
-        nextPosture === 'portrait' ? PORTRAIT_STABILITY_MS : LANDSCAPE_STABILITY_MS;
-
-      if (Date.now() - postureCandidateSinceRef.current < stabilityThreshold) {
-        return;
-      }
-
-      postureCandidateRef.current = null;
-      devicePostureRef.current = nextPosture;
-      setDevicePosture(nextPosture);
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-
-  // iOS: UIDevice orientation (what DeviceMotion reports) stays portrait while Portrait
-  // Orientation Lock is on, so the round would never start. Read gravity instead and turn
-  // the screen from the app.
-  useEffect(() => {
-    if (Platform.OS !== 'ios') {
-      return;
-    }
-
+    const platform = Platform.OS;
     Accelerometer.setUpdateInterval(ACCELEROMETER_UPDATE_MS);
     let stability = INITIAL_POSTURE_STABILITY;
 
     const subscription = Accelerometer.addListener((sample) => {
       const step = stepPosture(stability, readPostureFromGravity(sample), Date.now(), {
-        portrait: PORTRAIT_STABILITY_MS,
+        portrait: isRoundInPlayRef.current
+          ? LIVE_ROUND_PORTRAIT_STABILITY_MS
+          : PORTRAIT_STABILITY_MS,
         landscape: LANDSCAPE_STABILITY_MS,
       });
       stability = step.state;
@@ -928,11 +845,7 @@ export default function GameScreen() {
       }
 
       const nextPosture = step.changed === 'portrait' ? 'portrait' : 'landscape';
-      void ScreenOrientation.lockAsync(
-        step.changed === 'portrait'
-          ? ScreenOrientation.OrientationLock.PORTRAIT_UP
-          : screenLockForSide(step.changed)
-      );
+      void ScreenOrientation.lockAsync(screenLockForPosture(platform, step.changed));
 
       if (devicePostureRef.current !== nextPosture) {
         devicePostureRef.current = nextPosture;

@@ -85,6 +85,14 @@ export function stepPosture(
 }
 
 /**
+ * How long the phone must stay upright before a round in play pauses. Passing a card
+ * (screen toward the ceiling) and placing the phone on the forehead read as "upright" for
+ * a moment; at 300 ms those blips paused about 3% of passes. Lifting the phone to quit
+ * still pauses, a bit later.
+ */
+export const LIVE_ROUND_PORTRAIT_STABILITY_MS = 1200;
+
+/**
  * Interface orientation that keeps the screen upright for the player's friends. Interface
  * orientations are named after the home-button side, the opposite of the device's top.
  */
@@ -92,4 +100,22 @@ export function screenLockForSide(side: LandscapeSide) {
   return side === 'top-left'
     ? ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT
     : ScreenOrientation.OrientationLock.LANDSCAPE_LEFT;
+}
+
+/**
+ * Screen lock for a settled posture. iOS turns the screen to the exact side (its sensor
+ * axes are known). On Android the side is left to the system: LANDSCAPE maps to
+ * SENSOR_LANDSCAPE, which flips between the two landscape sides but never to portrait, so
+ * a deep tilt mid-round can't turn the screen. Upright, ALL lets the screen follow the phone.
+ */
+export function screenLockForPosture(platform: 'ios' | 'android', key: PostureKey) {
+  if (platform === 'android') {
+    return key === 'portrait'
+      ? ScreenOrientation.OrientationLock.ALL
+      : ScreenOrientation.OrientationLock.LANDSCAPE;
+  }
+
+  return key === 'portrait'
+    ? ScreenOrientation.OrientationLock.PORTRAIT_UP
+    : screenLockForSide(key);
 }
