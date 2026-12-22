@@ -1,9 +1,12 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+import { categories } from '../lib/category-access';
 import { i18n } from '../lib/i18n';
 
 const mockPush = jest.fn();
+const mockCapture = jest.fn();
 const mockPreviewProps: { deck: unknown }[] = [];
+let mockIsPremium = false;
 
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
@@ -31,7 +34,9 @@ jest.mock('@/lib/admob', () => ({
   showRewardedAdForPremiumSession: jest.fn(),
 }));
 
-jest.mock('@/lib/posthog', () => ({ getPostHogClient: () => ({ capture: jest.fn() }) }));
+jest.mock('@/lib/posthog', () => ({
+  getPostHogClient: () => ({ capture: (...args: unknown[]) => mockCapture(...args) }),
+}));
 
 jest.mock('@/lib/card-history', () => ({
   getSeenCardIds: () => new Set(),
@@ -45,14 +50,20 @@ jest.mock('@/lib/round-mode', () => ({
 }));
 
 jest.mock('@/lib/monetization', () => ({
+  monetizationConfig: { free: { sessionRoundsPerAd: 5 } },
   useMonetization: () => ({
     adCooldownRemainingMs: 0,
     adSessionUnlocks: {},
     canWatchRewardedAd: () => true,
-    getCategoryUnlockState: (_id: string, requiresUnlock: boolean) =>
-      requiresUnlock ? 'locked' : 'free',
+    getCategoryUnlockState: (_id: string, requiresUnlock: boolean) => {
+      if (mockIsPremium) {
+        return 'lifetime';
+      }
+
+      return requiresUnlock ? 'locked' : 'free';
+    },
     hasActivePass: false,
-    isPremiumUser: false,
+    isPremiumUser: mockIsPremium,
     lifetimeUnlocked: false,
     passExpiresAt: null,
     roundsPlayed: 3,
@@ -87,7 +98,9 @@ const mounted: ReactTestRenderer[] = [];
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockCapture.mockClear();
   mockPreviewProps.length = 0;
+  mockIsPremium = false;
 });
 
 afterEach(() => {
@@ -111,6 +124,24 @@ function press(renderer: ReactTestRenderer, label: string) {
   act(() => {
     target.props.onPress();
   });
+}
+
+const AD_DECK_A11Y = /, liberar com anúncio$/;
+
+function adDeckLabels(renderer: ReactTestRenderer) {
+  return renderer.root
+    .findAll(
+      (node) =>
+        typeof node.props.accessibilityLabel === 'string' &&
+        AD_DECK_A11Y.test(node.props.accessibilityLabel) &&
+        typeof node.props.onPress === 'function'
+    )
+    .map((node) => node.props.accessibilityLabel as string);
+}
+
+/** How many times a text shows up on screen. */
+function countText(renderer: ReactTestRenderer, text: string) {
+  return JSON.stringify(renderer.toJSON()).split(JSON.stringify(text)).length - 1;
 }
 
 function lastPreviewDeck() {
@@ -140,5 +171,42 @@ describe('Home de decks', () => {
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(lastPreviewDeck()).toBeNull();
+  });
+
+  test('decks premium mostram o selo de anúncio em vez do cadeado', async () => {
+    const renderer = await render();
+    const adDecks = adDeckLabels(renderer);
+    // Every premium deck but the deck of the day, which is free today.
+    const lockedCount = categories.filter((category) => category.isPremium).length - 1;
+
+    expect(new Set(adDecks).size).toBe(lockedCount);
+    expect(countText(renderer, '📺 Anúncio')).toBe(lockedCount);
+    expect(countText(renderer, '🔒')).toBe(0);
+  });
+
+  test('a dica de anúncio aparece acima da grade para quem não é premium', async () => {
+    const renderer = await render();
+
+    expect(countText(renderer, '📺 Decks com anúncio: veja 1 e jogue 5 rodadas')).toBe(1);
+  });
+
+  test('premium não vê selo nem dica de anúncio', async () => {
+    mockIsPremium = true;
+    const renderer = await render();
+
+    expect(adDeckLabels(renderer)).toHaveLength(0);
+    expect(countText(renderer, '📺 Anúncio')).toBe(0);
+    expect(countText(renderer, '📺 Decks com anúncio: veja 1 e jogue 5 rodadas')).toBe(0);
+  });
+
+  test('abrir um deck de anúncio registra que ele tinha o selo', async () => {
+    const renderer = await render();
+
+    press(renderer, adDeckLabels(renderer)[0]);
+
+    expect(mockCapture).toHaveBeenCalledWith(
+      'deck_preview_opened',
+      expect.objectContaining({ is_locked: true, has_ad_badge: true })
+    );
   });
 });

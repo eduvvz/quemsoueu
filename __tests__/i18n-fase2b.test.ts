@@ -37,6 +37,8 @@ const NEW_KEYS = [
   'app.home.mixName',
   'app.home.mixDescription',
   'app.home.lockedA11y',
+  'app.home.adBadge',
+  'app.home.adHint',
   'app.preview.moreCards',
   'app.preview.play',
   'app.preview.watchAd',
@@ -69,6 +71,7 @@ describe('textos da Home de decks e da prévia', () => {
     ['app.preview.play', { seconds: 90 }, 'Jogar · 90 s'],
     ['app.home.pace', { seconds: 90 }, '⏱ 90 s'],
     ['app.home.deckOfDayLeft', { time: '6h' }, 'Grátis por mais 6h'],
+    ['app.home.adHint', { rounds: 5 }, '📺 Decks com anúncio: veja 1 e jogue 5 rodadas'],
   ])('pt %s', (key, options, expected) => {
     expect(i18n.t(key, { ...options, locale: 'pt' })).toBe(expected);
   });

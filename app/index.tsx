@@ -28,7 +28,7 @@ import {
   type DeckTile,
 } from '@/lib/deck-catalog';
 import { t } from '@/lib/i18n';
-import { useMonetization } from '@/lib/monetization';
+import { monetizationConfig, useMonetization } from '@/lib/monetization';
 import { getPostHogClient } from '@/lib/posthog';
 import { useRevenueCat, type PurchaseTrigger } from '@/lib/revenuecat';
 import {
@@ -108,6 +108,8 @@ export default function HomeScreen() {
 
   const tiles = buildDeckTiles(now, getCategoryUnlockState, adSessionUnlocks);
   const deckOfDay = getDeckOfDay(tiles);
+  // Locked decks are the ones a rewarded ad opens; premium players have none.
+  const hasAdDecks = tiles.some((tile) => tile.isLocked);
   const roundSeconds = ROUND_MODE_SECONDS[roundMode];
   const showsPassTimeLeft = hasActivePass && !lifetimeUnlocked && passExpiresAt !== null;
 
@@ -196,6 +198,8 @@ export default function HomeScreen() {
     getPostHogClient().capture('deck_preview_opened', {
       category_id: id,
       is_locked: tile?.isLocked ?? false,
+      // Locked tiles show the "📺 Ad" badge (was a padlock): compare locked opens before/after.
+      has_ad_badge: tile?.isLocked ?? false,
       is_deck_of_day: tile?.isDeckOfDay ?? false,
       rounds_played: roundsPlayed,
     });
@@ -325,10 +329,9 @@ export default function HomeScreen() {
         accessibilityLabel={tile.isLocked ? t('app.home.lockedA11y', { name }) : name}
         onPress={() => openPreview(tile.category.id)}
         style={({ pressed }) => [styles.gridCell, styles.deckTile, pressed && styles.tilePressed]}>
-        <GameText style={[styles.tileEmoji, tile.isLocked && styles.lockedEmoji]}>{tile.emoji}</GameText>
+        <GameText style={styles.tileEmoji}>{tile.emoji}</GameText>
         <GameText
           variant="label"
-          tone={tile.isLocked ? 'muted' : 'default'}
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
@@ -336,9 +339,12 @@ export default function HomeScreen() {
           {name}
         </GameText>
         {tile.isLocked ? (
-          <GameText variant="label" style={styles.tileCorner}>
-            🔒
-          </GameText>
+          // Locked decks open with a rewarded ad: say so on the tile, not just a padlock.
+          <View style={styles.adBadge}>
+            <GameText variant="label" tone="accent" numberOfLines={1}>
+              {t('app.home.adBadge')}
+            </GameText>
+          </View>
         ) : null}
         {tile.isDeckOfDay ? (
           <View style={[styles.tileCorner, styles.todayBadge]}>
@@ -428,6 +434,11 @@ export default function HomeScreen() {
         <GameText variant="label" tone="muted" style={styles.sectionLabel}>
           {t('app.home.allDecks')}
         </GameText>
+        {hasAdDecks ? (
+          <GameText variant="label" tone="accent">
+            {t('app.home.adHint', { rounds: monetizationConfig.free.sessionRoundsPerAd })}
+          </GameText>
+        ) : null}
         <View style={styles.grid}>
           {gridRows.map((row, rowIndex) => (
             <View key={rowIndex} style={styles.gridRow}>
@@ -600,8 +611,11 @@ const styles = StyleSheet.create({
     fontSize: 32,
     lineHeight: 38,
   },
-  lockedEmoji: {
-    opacity: 0.5,
+  adBadge: {
+    maxWidth: '100%',
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceRaised,
+    paddingHorizontal: theme.space.xs + 2,
   },
   tileName: {
     textAlign: 'center',
