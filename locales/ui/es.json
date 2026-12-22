@@ -16,7 +16,9 @@
       "allDecks": "Todos los mazos",
       "mixName": "Mezclar todo",
       "mixDescription": "Cartas de todos los mazos que tienes liberados.",
-      "lockedA11y": "%{name}, bloqueado"
+      "lockedA11y": "%{name}, desbloquear con un anuncio",
+      "adBadge": "📺 Anuncio",
+      "adHint": "📺 Mazos con anuncio: mira 1 y juega %{rounds} rondas"
     },
     "game": {
       "pass": "Pasar",

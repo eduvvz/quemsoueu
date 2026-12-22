@@ -16,7 +16,9 @@
       "allDecks": "All decks",
       "mixName": "Mix everything",
       "mixDescription": "Cards from every deck you have unlocked.",
-      "lockedA11y": "%{name}, locked"
+      "lockedA11y": "%{name}, unlock with an ad",
+      "adBadge": "📺 Ad",
+      "adHint": "📺 Ad decks: watch 1 ad, play %{rounds} rounds"
     },
     "game": {
       "pass": "Pass",

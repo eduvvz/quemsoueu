@@ -16,7 +16,9 @@
       "allDecks": "Todos os decks",
       "mixName": "Misturar tudo",
       "mixDescription": "Cartas de todos os decks liberados para você.",
-      "lockedA11y": "%{name}, bloqueado"
+      "lockedA11y": "%{name}, liberar com anúncio",
+      "adBadge": "📺 Anúncio",
+      "adHint": "📺 Decks com anúncio: veja 1 e jogue %{rounds} rodadas"
     },
     "game": {
       "pass": "Passar",
